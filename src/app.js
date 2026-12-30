@@ -3,7 +3,8 @@
   'use strict';
   const BK = globalThis.BK, $ = id => document.getElementById(id), L = BK.LANDS, J = BK.josa, pct = BK.pct;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('bk.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch (e) { /* 저장이 막혀도 게임은 됨 */ } } };
-  const app = BK.app = { tab: 'watch', speed: 1, paused: false, world: { name: '기본 규칙에서 자란 열두 세상', any: true, rules: Object.assign({}, BK.RULES), pop: null } };
+  const app = BK.app = { tab: 'watch', speed: 1, paused: false, world: null };
+  const ANY = app.world = { name: '기본 규칙에서 자란 열두 세상', any: true, rules: Object.assign({}, BK.RULES), pop: null };
   let R = null, S = null, runId = 0;
   const face = (k, mood) => `<svg viewBox="-34 -46 68 82" aria-hidden="true">${BK.button(k, mood || '', 30)}</svg>`;
   const swatch = c => `<i class="swatch" style="background:${c}"></i>`;
@@ -40,7 +41,7 @@
     const me = s.me, was = Array.from(R.alive), yr = R.year[0] + 1, ev = []; s.between = false; s.mood = ['', '', '', '', '', ''];
     // 1. 사절. AI의 손은 사람이 고르기 전에 이미 정해져 있음
     s.stage = '사절이 오가요'; s.showPact = null; R.x.envoys(); s.dryShown = true; s.adj = Array.from(R.adj);
-    if (me >= 0 && R.alive[me]) { s.showPact = Array.from(R.last); paint(); s.showPact = null; const pick = await askOffers(s, yr); if (!alive(s)) return; for (let j = 0; j < 6; j++) R.offer[me * 6 + j] = pick.has(j) && R.adj[me * 6 + j] && R.alive[j] ? 1 : 0; }
+    if (me >= 0 && R.alive[me]) { s.showPact = Array.from(R.last); paint(); const pick = await askOffers(s, yr); s.showPact = null; if (!alive(s)) return; for (let j = 0; j < 6; j++) R.offer[me * 6 + j] = pick.has(j) && R.adj[me * 6 + j] && R.alive[j] ? 1 : 0; }
     R.x.sign(); ev.push(...BK.signTale(R, s.streak, yr, s.met));
     const fresh = Array.from(R.pact).map((p, i) => p && !s.streak[i] ? 1 : 0); for (let i = 0; i < 36; i++) { s.streak[i] = R.pact[i] ? s.streak[i] + 1 : 0; if (R.pact[i]) s.met[i] = 1; }
     BK.sound(fresh.some(v => v) ? 'sew' : ''); log(yr, ev); s.stage = '붉은 실을 꿰매요'; paint({ fresh }); await wait(ev.length ? 1000 : 500); if (!alive(s)) return;
@@ -58,7 +59,7 @@
     const dig = (async () => { const q = war.filter(h => h.q), n = Math.max(1, Math.floor(6 / (q.length || 1))); for (const h of q) h.q.fork = await R.forks(h.a, h.v, n, s.seed % 1e6 + yr * 31 + h.a); })();
     if (war.length) { s.stage = '명령이 드러났어요'; for (const h of war) { s.mood[h.a] = h.stray ? 'hurt' : 'sly'; s.mood[h.v] = 'hurt'; } const stabs = war.filter(h => h.stab); BK.sound(stabs.length ? 'rip' : 'march');
       paint({ hit: war, torn: stabs.map(h => [h.a, h.v]) });
-      if (stabs.length) { const h = stabs.find(q => q.v === me) || stabs.sort((p, q) => q.years - p.years)[0], more = stabs.length > 1 ? ` 같은 해 배신이 ${stabs.length}건이에요.` : ''; await cut(h.stray ? '오해!' : h.back ? '앙갚음!' : '뒤통수!', (h.stray ? `${L[h.a].name} 군대가 명령도 없이 ${L[h.v].name}의 실을 끊었어요.` : `${J(s.names[h.a], '이')} ${h.years > 1 ? h.years + '년 이어 온' : '갓 꿰맨'} ${L[h.v].name}의 실을 잘랐어요.`) + more, 2300); }
+      if (stabs.length) { const h = stabs.find(q => q.v === me) || stabs.sort((p, q) => q.years - p.years)[0], more = stabs.length > 1 ? ` 같은 해 배신이 ${stabs.length}건이에요.` : ''; await cut(h.stray ? '오해!' : h.back ? '앙갚음!' : '뒤통수!', (h.stray ? `${L[h.a].name} 군대가 명령도 없이 ${L[h.v].name}의 실을 끊었어요.` : `${J(s.names[h.a], '이')} ${h.years > 1 ? h.years + '년 이어 온' : '갓 꿰맨'} ${L[h.v].name}${h.v === me ? '(나)' : ''}의 실을 잘랐어요.`) + more, 2300); }
       else await wait(1300); await dig; if (!alive(s)) return; }
     // 4. 싸움과 추수
     const own = Array.from(R.owner); s.showPact = Array.from(R.pact); for (const h of war) { s.showPact[h.a * 6 + h.v] = s.showPact[h.v * 6 + h.a] = 0; }
@@ -79,7 +80,7 @@
   const tale = () => { const el = S.me >= 0 ? $('tale2') : $('tale'); el.innerHTML = S.log.map(g => `<li><div class="yr">${g.y}년째${g.dry ? '<span>가뭄</span>' : ''}</div>${g.ev.map(evHtml).join('')}</li>`).join(''); };
 
   const WORLD_SAY = ['의리파가 많은 세상이에요', '당하면 꼭 갚는 세상이에요', '뒤통수파가 많은 세상이에요', '약탈파가 많은 세상이에요', '은둔파가 많은 세상이에요'];
-  const homeSay = () => `${app.world.any ? '' : app.world.name.replace(/, 세상 \d+$/, '') + ', '}<b>세상 ${S.home}</b>의 왕들이에요. ${WORLD_SAY[S.most]}(${pct(S.share)}).`;
+  const homeSay = () => `${app.world.any ? '' : app.world.name.replace(/, 세상 \d+$/, '') + ', '}<b>세상 ${S.home}</b>의 왕들이에요. ${WORLD_SAY[S.most]}(${pct(S.share)}).${app.world.any ? '' : ' <button type="button" class="link" data-do="anyworld">기본 규칙의 세상들로 돌아가기</button>'}`;
   // 왕 목록과 세탁 라벨 ------------------------------------------------------
   const people = () => { if (S.me >= 0) { care(); return; } $('cast').innerHTML = `<p class="from">${homeSay()}</p>` + L.map((l, k) => { const d = !R.alive[k], q = S.rec[k]; return `<button type="button" class="who${d ? ' dead' : ''}" data-who="${k}" aria-pressed="${S.pick === k}">${face(k, d ? 'hurt' : S.mood[k])}<span><b>${l.name} ${S.names[k]}</b><small>${swatch(BK.KIND_COLOR[q.kind])}${BK.KINDS[q.kind]}${d ? ', 멸망' : ''}</small></span><span class="val">${d ? '0' : R.wealth(k).toFixed(0)}<small>살림</small></span></button>`; }).join(''); care(); };
   const care = () => { const me = S.me >= 0, box = $(me ? 'care2' : 'care'), k = S.pick; if (k < 0) { box.innerHTML = me ? '' : '<p><small>왕을 누르면 속마음이 적힌 라벨이 나와요.</small></p>'; return; }
@@ -110,7 +111,7 @@
       <div class="row"><button type="button" class="btn" data-do="reign">다시 왕 되기</button></div></div>`; }
 
   // 왕 되기 ----------------------------------------------------------------
-  const throne = () => { const b = store.get('best'); $('throne').innerHTML = `<h2>어느 나라를 다스릴까요?</h2><p>이웃과 맹약하면 해마다 살림이 3씩 늘어요. 맹약한 이웃은 문을 열어 두니 찌르기도 쉬워요. 언제 막이 내릴지는 아무도 몰라요.${b ? ` 내 최고 기록은 살림 ${b.toFixed(1)}이에요.` : ''}</p><div class="pick6">${L.map((l, k) => `<button type="button" data-reign="${k}">${face(k)}${l.name}</button>`).join('')}</div><p><small>${app.world.any ? '어떤 왕들이 모인 세상에 떨어질지는 막이 내리면 알려 줘요.' : '지금 상대: ' + app.world.name}</small></p>`; $('tale2').innerHTML = ''; $('care2').innerHTML = ''; };
+  const throne = () => { const b = store.get('best'); $('throne').innerHTML = `<h2>어느 나라를 다스릴까요?</h2><p>이웃과 맹약하면 해마다 살림이 3씩 늘어요. 맹약한 이웃은 문을 열어 두니 찌르기도 쉬워요. 언제 막이 내릴지는 아무도 몰라요.${b ? ` 내 최고 기록은 살림 ${b.toFixed(1)}이에요.` : ''}</p><div class="pick6">${L.map((l, k) => `<button type="button" data-reign="${k}">${face(k)}${l.name}</button>`).join('')}</div><p><small>${app.world.any ? '어떤 왕들이 모인 세상에 떨어질지는 막이 내리면 알려 줘요.' : '지금 상대: ' + app.world.name + ' <button type="button" class="link" data-do="anyworld">기본 규칙의 세상들로 돌아가기</button>'}</small></p>`; $('tale2').innerHTML = ''; $('care2').innerHTML = ''; };
   let answer = null; const askIn = () => new Promise(f => { answer = f; });
   const nears = s => L.map((_, j) => j).filter(j => j !== s.me && R.alive[j] && R.adj[s.me * 6 + j]);
   const deed = (s, j) => { const m = s.me * 6 + j, d = s.deeds[j], a = []; if (s.streak[m]) a.push(`나와 맹약 ${s.streak[m]}년째`); a.push(d.stab ? `배신 ${d.stab}번` : '배신한 적 없음'); if (d.raid) a.push(`침략 ${d.raid}번`); a.push(`땅 ${R.land[j]}`); return a.join(', '); };
@@ -139,7 +140,7 @@
     const pick = k => { S.pick = S.pick === k ? -1 : k; paint({ torn: S.torn, hit: S.hit, seal: S.seal }); };
     $('quilt').addEventListener('click', e => { const g = e.target.closest('[data-king]'); if (g) pick(+g.dataset.king); });
     $('quilt').addEventListener('keydown', e => { const g = e.target.closest('[data-king]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+g.dataset.king); } });
-    $('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.who) { pick(+d.who); const f = $('cast').querySelector(`[data-who="${d.who}"]`); if (f) f.focus(); } else if (d.shut) pick(S.pick); else if (d.offer) { say(+d.offer); refocus(`[data-offer="${d.offer}"]`); } else if (d.order) { say(+d.order); refocus(`[data-order="${d.order}"]`); } else if (d.reign) { stop(); story(+d.reign); } else if (d.do === 'again') { stop(); story(-1); } else if (d.do === 'reign') { if (app.tab === 'reign') { stop(); throne(); S.ended = true; $('when').textContent = '다스릴 나라를 고르세요'; } else app.tabTo('reign'); } else if (d.do) say(d.do); });
+    $('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.who) { pick(+d.who); const f = $('cast').querySelector(`[data-who="${d.who}"]`); if (f) f.focus(); } else if (d.shut) pick(S.pick); else if (d.offer) { say(+d.offer); refocus(`[data-offer="${d.offer}"]`); } else if (d.order) { say(+d.order); refocus(`[data-order="${d.order}"]`); } else if (d.reign) { stop(); story(+d.reign); } else if (d.do === 'anyworld') { app.world = ANY; const t = app.tab; app.tab = ''; app.tabTo(t); } else if (d.do === 'again') { stop(); story(-1); } else if (d.do === 'reign') { if (app.tab === 'reign') { stop(); throne(); S.ended = true; $('when').textContent = '다스릴 나라를 고르세요'; } else app.tabTo('reign'); } else if (d.do) say(d.do); });
     const refocus = q => setTimeout(() => { const f = $('throne').querySelector(q); if (f) f.focus(); }, 0); };
   app.state = () => ({ R, S });
   const fail = m => { $('when').textContent = '게임을 켜지 못했어요'; $('cast').innerHTML = `<p id="err">이 브라우저에서 게임을 켜지 못했어요. 최신 크롬, 엣지, 사파리, 파이어폭스에서 다시 열어 주세요. <small>${String(m).slice(0, 160)}</small></p>`; };
