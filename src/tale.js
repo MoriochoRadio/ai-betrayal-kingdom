@@ -40,18 +40,19 @@
   const names = l => l.map(n).join(', ');
   const booty = (land, took) => { const l = []; if (land) l.push(`땅 ${land}조각`); if (took >= 0.05) l.push(`살림 ${took.toFixed(1)}`); return l.length ? J(l.join(l.length > 1 && land ? '과 ' : ''), '을') + ' 빼앗았다' : '빼앗을 것이 없었다'; };
   BK.warTale = (R, war, me) => { const out = [], done = new Set(), plain = h => !h.stab && !h.stray, land = h => [R.lost[h.a * 2], R.lost[h.a * 2 + 1]].filter(t => t >= 0).length, got = h => booty(land(h), R.took[h.a]);
+    const sent = h => h.help.map(k => ({ k, held: !R.won[h.a] })); // 누가 원군을 보냈고 막아 냈는지
     const fact = h => ({ a: h.a, v: h.v, won: !!R.won[h.a], land: R.won[h.a] ? land(h) : 0, took: R.won[h.a] ? R.took[h.a] : 0 });
     for (const h of war) { if (done.has(h)) continue; const A = n(h.a), V = n(h.v), won = R.won[h.a], who = [h.a, h.v];
       const foe = plain(h) && war.find(q => q !== h && plain(q) && q.a === h.v && q.v === h.a);
       if (foe) { done.add(foe); const win = [h, foe].filter(q => R.won[q.a]), aid = [h, foe].filter(q => q.help.length).map(q => `${names(q.help)} 원군이 ${n(q.v)}에 달려왔다.`);
-        out.push({ kind: 'raid', same: h.again && foe.again ? 'war' : '', facts: [fact(h), fact(foe)], html: `${J(A, '과')} ${J(V, '이')} ${h.again && foe.again ? '또 ' : ''}서로 쳤다. ${win.length ? win.map(q => `${J(n(q.a), win.length > 1 ? '은' : '이')} ${got(q)}.`).join(' ') : '둘 다 막혀서 빈손으로 돌아왔다.'} ${aid.join(' ')}`.trim(), who }); continue; }
+        out.push({ kind: 'raid', same: h.again && foe.again ? 'war' : '', facts: [fact(h), fact(foe)], html: `${J(A, '과')} ${J(V, '이')} ${h.again && foe.again ? '또 ' : ''}서로 쳤다. ${win.length ? win.map(q => `${J(n(q.a), win.length > 1 ? '은' : '이')} ${got(q)}.`).join(' ') : '둘 다 막혀서 빈손으로 돌아왔다.'} ${aid.join(' ')}`.trim(), who, aid: [...sent(h), ...sent(foe)] }); continue; }
       const res = (won ? got(h) + '.' : h.help.length ? `하지만 ${names(h.help)} 원군이 달려와 빈손으로 돌아왔다.` : '하지만 막혀서 빈손으로 돌아왔다.') + (won && h.help.length ? h.stab ? ` ${names(h.help)} 원군은 기습이라 늦었다.` : ` ${names(h.help)} 원군도 막지 못했다.` : '') + (h.none.length ? ` 부름받은 ${J(names(h.none), '은')} 오지 않았다.` : '');
-      if (h.stray) out.push({ kind: 'stray', html: `${A} 군대가 ${h.a === me ? '내' : '왕의'} 명령도 없이 ${V} 국경을 넘었다. ${res} ${J(V, '은')} 이것이 오해인 줄 모른다.`, who });
-      else if (h.stab) out.push({ kind: 'stab', html: `<b>${J(A, '이')} ${h.years > 1 ? h.years + '년 맹약한' : h.met ? '다시 맹약한' : '갓 맹약한'} ${V}의 등을 ${h.nth > 1 ? '또 ' : ''}찔렀다.</b>${h.nth > 2 ? ` 벌써 ${h.nth}번째다.` : ''}${h.back ? ' 예전에 당한 앙갚음이다.' : ''} ${res}`, who, q: h.q });
-      else out.push({ kind: 'raid', same: h.again ? 'war' : '', facts: [fact(h)], html: `${J(A, '이')} ${h.back ? '앙갚음으로 ' : ''}${h.again ? '또 ' : ''}${J(V, '을')} 쳤다. ${res}`, who }); }
+      if (h.stray) out.push({ kind: 'stray', html: `${A} 군대가 ${h.a === me ? '내' : '왕의'} 명령도 없이 ${V} 국경을 넘었다. ${res} ${J(V, '은')} 이것이 오해인 줄 모른다.`, who, aid: sent(h) });
+      else if (h.stab) out.push({ kind: 'stab', html: `<b>${J(A, '이')} ${h.years > 1 ? h.years + '년 맹약한' : h.met ? '다시 맹약한' : '갓 맹약한'} ${V}의 등을 ${h.nth > 1 ? '또 ' : ''}찔렀다.</b>${h.nth > 2 ? ` 벌써 ${h.nth}번째다.` : ''}${h.back ? ' 예전에 당한 앙갚음이다.' : ''} ${res}`, who, aid: sent(h), q: h.q });
+      else out.push({ kind: 'raid', same: h.again ? 'war' : '', facts: [fact(h)], html: `${J(A, '이')} ${h.back ? '앙갚음으로 ' : ''}${h.again ? '또 ' : ''}${J(V, '을')} 쳤다. ${res}`, who, aid: sent(h) }); }
     return out; };
   // 해마다 같은 나라끼리 싸우기만 한 여러 해를 한 묶음으로 옮김
   BK.siegeTale = facts => { const by = {}, out = []; for (const f of facts) { const q = by[f.a + '>' + f.v] = by[f.a + '>' + f.v] || { a: f.a, v: f.v, n: 0, won: 0, land: 0, took: 0 }; q.n++; q.won += f.won; q.land += f.land; q.took += f.took; }
     for (const q of Object.values(by)) out.push({ kind: 'raid', html: `${J(n(q.a), '이')} 해마다 ${J(n(q.v), '을')} 쳤다. ${q.won ? `${q.won === q.n ? '번번이' : `${q.n}번 가운데 ${q.won}번`} 이겨 ${booty(q.land, q.took)}.` : '번번이 막혔다.'}` }); return out; };
-  BK.harvestTale = (R, was) => { const out = []; for (let i = 0; i < 6; i++) { if (R.defect[i] >= 0) out.push({ kind: 'dry', html: `${n(i)} 곳간이 바닥나 땅 한 조각이 이웃으로 넘어갔다.` }); if (was[i] && !R.alive[i]) out.push({ kind: 'fall', html: `<b>${J(n(i), '이')} 지도에서 사라졌다.</b>`, who: [i] }); } return out; };
+  BK.harvestTale = (R, was) => { const out = []; for (let i = 0; i < 6; i++) { if (R.defect[i] >= 0) out.push({ kind: 'dry', html: `${n(i)} 곳간이 바닥나 땅 한 조각이 이웃으로 넘어갔다.`, who: [i] }); if (was[i] && !R.alive[i]) out.push({ kind: 'fall', html: `<b>${J(n(i), '이')} 지도에서 사라졌다.</b>`, who: [i] }); } return out; };
 })();
