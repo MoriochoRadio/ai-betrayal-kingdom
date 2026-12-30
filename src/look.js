@@ -17,7 +17,7 @@
   BK.KIND_SAY = ['맹약하고, 지킨다', '당하면 갚는다', '맹약해 놓고 먼저 찌른다', '맹약 없이 쳐들어간다', '문을 닫고 혼자 산다'];
   // 세탁 라벨의 취급 주의
   BK.CARE = ['오래 두어도 모양이 변하지 않음', '건드리면 건드린 만큼 돌려줌', '등 뒤에 두지 마시오', '다른 옷과 따로 보관하시오', '혼자 두면 편안함'];
-  const jong = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
+  const jong = w => { const c = w.charCodeAt(w.length - 1); if (c >= 48 && c <= 57) return '013678'.includes(w[w.length - 1]); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0; };
   const J = { '이': ['이', '가'], '은': ['은', '는'], '을': ['을', '를'], '과': ['과', '와'] };
   BK.josa = (w, k) => w + J[k][jong(w) ? 0 : 1];
   BK.pct = v => Math.round(v * 100) + '%';

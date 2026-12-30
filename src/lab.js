@@ -10,7 +10,7 @@
     { key: 'scarce', name: '가뭄이 드는 해', at: [0, 0.15, 0.3, 0.5, 0.75, 1], show: v => pct(0.05 + 0.55 * v), note: '이론만으로는 답이 갈려요. 서로 빼앗을 수도, 교역에 기댈 수도 있어요.', x: '가뭄이 드는 해의 비율' },
     { key: 'noise', name: '군대가 멋대로 국경을 넘을 확률', at: [0, 0.02, 0.05, 0.1, 0.2, 0.3], show: pct, note: '이론: 오해가 잦으면 앙갚음이 꼬리를 물어요.', x: '오해가 생길 확률' }];
   BK.RULE_LIST = RULES;
-  let rules = Object.assign({}, BK.RULES), from = 'kings', worlds = null, before = null, picked = 8, run = 0, busy = false, crew = [], built = false, look = 'scarce', name = '기본 규칙';
+  let rules = Object.assign({}, BK.RULES), from = 'kings', grewFrom = 'kings', worlds = null, before = null, picked = 8, run = 0, busy = false, crew = [], built = false, look = 'scarce', name = '기본 규칙';
   const start = () => BK.SWEEPS.start.map((c, i) => ({ id: i, now: c, hist: [], pop: null }));
   const changed = () => RULES.filter(r => rules[r.key] !== BK.RULES[r.key]).map(r => `${r.name} ${r.show(rules[r.key])}`).concat(rules.known ? ['끝나는 해를 앎'] : []);
   const mean = (a, f) => a.reduce((s, q) => s + f(q), 0) / a.length;
@@ -19,8 +19,8 @@
     ${RULES.map(r => `<div class="rule"><label for="r-${r.key}">${r.name}<output id="o-${r.key}">${r.show(rules[r.key])}</output></label><input id="r-${r.key}" type="range" min="0" max="${r.at.length - 1}" step="1" value="${r.at.indexOf(rules[r.key])}" data-rule="${r.key}" aria-valuetext="${r.show(rules[r.key])}"><small>${r.note}</small></div>`).join('')}
     <div class="rule check"><label><input type="checkbox" id="r-known" ${rules.known ? 'checked' : ''}>끝나는 해를 왕들이 미리 알아요</label><small>이론: 마지막 해에는 갚을 내일이 없으니 찌르고, 그걸 아니까 그 전해에도 찔러요.</small></div>
     <h3>누구부터 시작할까요?</h3><div class="seg"><button type="button" data-from="kings" aria-pressed="${from === 'kings'}">지금 왕들에게 새 규칙을</button><button type="button" data-from="babies" aria-pressed="${from === 'babies'}">갓 태어난 왕들부터</button></div>
-    <div class="row"><button type="button" class="btn" id="grow">이 규칙으로 100세대 키우기</button><button type="button" class="btn soft" id="plain">기본 규칙으로</button></div>
-    <p id="labNote" aria-live="polite"></p>`; };
+    <div class="row"><button type="button" class="btn" id="grow">${busy ? '그만두기' : '이 규칙으로 100세대 키우기'}</button><button type="button" class="btn soft" id="plain">기본 규칙으로</button></div>
+    <p id="labNote" aria-live="polite">${busy ? '열두 세상이 같이 자라고 있어요. 바꾼 규칙은 다음에 키울 때부터 써요.' : ''}</p>`; };
   const stage = () => { $('labStage').innerHTML = `<div class="two top"><div><h2>지키면 남을까, 찌르면 남을까</h2><p class="say" id="temptSay"></p><div class="chart" id="tempt"></div><p><small>기본 규칙에서 자란 의리파와 뒤통수파 왕을 섞어 앉혀 지금 규칙으로 판을 돌린 값이에요. 새로 배우기 전이라 바로 나와요.</small></p></div><div><h2 id="labHead"></h2><p class="say" id="labSay"></p><div class="worlds" id="worlds"></div><div class="row" id="use"></div></div></div><div class="kinds">${ORD.map(k => `<span>${sw(COL[k])}<b>${NAME[k]}</b> ${BK.KIND_SAY[k]}</span>`).join('')}</div>
     <div class="two" id="live" hidden><div><h3>세대마다 어떤 왕이 늘었나</h3><div class="chart" id="area"></div></div><div><h3>세상마다 지켜진 맹약</h3><div class="chart" id="dots"></div></div></div>
     <h2>미리 재 둔 결과</h2><p>규칙 하나만 바꾸고 나머지는 그대로 둔 채 열두 세상을 120세대씩, 두 번 키웠어요. 점 하나가 세상 하나이고, 굵은 선은 평균이에요.</p><div class="seg" id="which">${RULES.map(r => `<button type="button" data-look="${r.key}">${r.name}</button>`).join('')}</div><p class="say" id="lookSay"></p><div class="two"><div><h3>지켜진 맹약</h3><div class="chart" id="sweepA"></div></div><div><h3>왕 하나가 10년 동안 배신한 횟수</h3><div class="chart" id="sweepB"></div></div></div><details><summary>숫자로 보기</summary><div id="sweepT"></div></details>
@@ -32,7 +32,7 @@
   const words = () => { const a = worlds, n = a.filter(q => q.now.kept >= 0.5).length; if (!before) { $('labHead').textContent = '따로 자란 열두 세상'; $('labSay').textContent = `모두 같은 규칙에서 갓 태어난 왕으로 시작했지만 역사는 갈렸어요. 맹약의 절반 넘게 지켜지는 곳이 ${n}곳이에요.`; return; }
     const t = q => mean(q, w => w.now.kinds[2]), top = ORD.slice().sort((x, y) => mean(a, q => q.now.kinds[y]) - mean(a, q => q.now.kinds[x]))[0], n0 = before.filter(q => q.now.kept >= 0.5).length;
     $('labHead').textContent = busy ? `${name}, ${Math.min(...a.map(q => q.gen || 0))}세대째` : name; const s0 = mean(before, q => q.now.stab) * 10, s1 = mean(a, q => q.now.stab) * 10;
-    $('labSay').textContent = (from === 'kings' ? `맹약의 절반 넘게 지켜지는 세상이 ${n0}곳에서 ${n}곳이 됐어요. ` : `갓 태어난 왕들부터 키우니 맹약의 절반 넘게 지켜지는 세상은 ${n}곳이에요. `) + `가장 많은 왕은 ${NAME[top]}(${pct(mean(a, q => q.now.kinds[top]))})이고, 왕 하나가 10년 동안 배신한 횟수는 ${from === 'kings' ? s0.toFixed(1) + '번에서 ' : ''}${s1.toFixed(1)}번${from === 'kings' ? '이 됐어요' : '이에요'}.`; };
+    $('labSay').textContent = (grewFrom === 'kings' ? `맹약의 절반 넘게 지켜지는 세상이 ${n0}곳에서 ${n}곳이 됐어요. ` : `갓 태어난 왕들부터 키우니 맹약의 절반 넘게 지켜지는 세상은 ${n}곳이에요. `) + `가장 많은 왕은 ${NAME[top]}(${pct(mean(a, q => q.now.kinds[top]))})이고, 왕 하나가 10년 동안 배신한 횟수는 ${grewFrom === 'kings' ? s0.toFixed(1) + '번에서 ' : ''}${s1.toFixed(1)}번${grewFrom === 'kings' ? '이 됐어요' : '이에요'}.`; };
 
   // 그림 -------------------------------------------------------------------
   const X = (w, l, r, a, b) => v => l + (v - a) / (b - a) * (w - l - r);
@@ -67,7 +67,7 @@
 
   const halt = () => { run++; crew.forEach(w => w.terminate()); crew = []; busy = false; };
   const grow = () => { if (busy) { halt(); worlds.forEach(q => { q.pop = q.pop || null; }); $('grow').textContent = '이 규칙으로 100세대 키우기'; $('labNote').textContent = '멈췄어요. 끝까지 자라지 않은 세상이라 왕들을 불러올 수 없어요.'; worlds = start(); before = null; draw(); return; }
-    halt(); if (duelist) duelist.postMessage({ op: 'mix', run: ++turn, times: 0, rules }); const me = run, use = Object.assign({}, rules), c = changed(); name = c.length ? c.join(', ') : '기본 규칙 그대로'; before = start(); worlds = start(); busy = true; $('grow').textContent = '그만두기'; $('labNote').textContent = '열두 세상이 같이 자라고 있어요.';
+    halt(); if (duelist) duelist.postMessage({ op: 'mix', run: ++turn, times: 0, rules }); const me = run, use = Object.assign({}, rules), c = changed(); name = c.length ? c.join(', ') : '기본 규칙 그대로'; grewFrom = from; before = start(); worlds = start(); busy = true; $('grow').textContent = '그만두기'; $('labNote').textContent = '열두 세상이 같이 자라고 있어요.';
     let left = 12, pend = 0; const n = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)), url = URL.createObjectURL(new Blob([BK.workerSource()], { type: 'text/javascript' }));
     const bad = m => { if (me !== run) return; halt(); worlds = start(); before = null; draw(); $('grow').textContent = '다시 키우기'; $('labNote').textContent = '세상을 키우다 멈췄어요. 다시 눌러 주세요. ' + String(m || '').slice(0, 120); };
     const got = e => { const m = e.data; if (m.run !== me) return; if (m.error) return bad(m.error); const q = worlds[m.world]; if (m.c) { m.c.gen = m.gen; q.gen = m.gen; q.hist.push(m.c); const t = q.hist.slice(-10); q.now = { kept: mean(t, z => z.kept), stab: mean(t, z => z.stab), kinds: [0, 1, 2, 3, 4].map(k => mean(t, z => z.kinds[k])) }; } if (m.done) { q.pop = m.pop; q.rules = use; left--; }
@@ -76,7 +76,7 @@
     for (let i = 0; i < 12; i++) crew[i % n].postMessage({ op: 'grow', run: me, world: i, seed: 1000 + i + (Date.now() % 100000) * 13, gens: GENS, rules: use, pop: from === 'kings' ? BK.unpack(BK.WORLDS[i]) : null }); draw(); };
   const build = () => { built = true; worlds = start(); panel(); stage();
     $('page-lab').addEventListener('input', e => { const k = e.target.dataset.rule; if (k) { const r = RULES.find(q => q.key === k); rules[k] = r.at[+e.target.value]; $('o-' + k).textContent = r.show(rules[k]); e.target.setAttribute('aria-valuetext', r.show(rules[k])); look = k; sweeps(); tempt(); } if (e.target.id === 'r-known') { rules.known = e.target.checked ? 1 : 0; tempt(); } });
-    $('page-lab').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'grow') { grow(); if (busy && matchMedia('(max-width: 960px)').matches) $('labStage').scrollIntoView({ behavior: 'smooth' }); } if (b.id === 'plain') { rules = Object.assign({}, BK.RULES); if (!busy) { panel(); sweeps(); tempt(); } } if (b.dataset.from) { from = b.dataset.from; for (const q of b.parentNode.children) q.setAttribute('aria-pressed', q === b); } });
+    $('page-lab').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'grow') { grow(); if (busy && matchMedia('(max-width: 960px)').matches) $('labStage').scrollIntoView({ behavior: 'smooth' }); } if (b.id === 'plain') { rules = Object.assign({}, BK.RULES); panel(); sweeps(); tempt(); $('plain').focus(); } if (b.dataset.from) { from = b.dataset.from; for (const q of b.parentNode.children) q.setAttribute('aria-pressed', q === b); } });
     $('labStage').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.look) { look = d.look; sweeps(); } if (d.world) { picked = +d.world; drawWorlds(); $('worlds').children[picked].focus(); } if (d.use) { const q = worlds[picked]; BK.app.useWorld({ name: `${before ? name : '기본 규칙'}, 세상 ${picked + 1}`, id: picked, rules: q.rules || Object.assign({}, BK.RULES), pop: q.pop }, d.use); } });
     sweeps(); duel(); draw(); tempt(); };
   BK.lab = { open() { if (!built) build(); }, get worlds() { return worlds; }, get busy() { return busy; }, get seen() { return seen; }, set(k, v) { rules[k] = v; }, grow };
