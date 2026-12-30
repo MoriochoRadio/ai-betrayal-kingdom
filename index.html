@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>배신의 왕국</title>
+<meta name="description" content="여섯 나라의 AI 왕들이 맹약과 배신을 스스로 배운 웹 게임. 규칙을 바꾸면 의리파와 뒤통수파 중 누가 살아남는지 실험하고, 직접 왕이 되어 끼어듭니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1C5750">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main id="stage">
+  <header id="head"><h1>배신의 왕국</h1><p id="when" aria-live="off">왕들을 부르는 중이에요</p></header>
+  <section id="mapBox" aria-label="조각보 지도">
+    <svg id="quilt" viewBox="0 0 852 630" role="group" aria-label="여섯 나라의 지도"></svg>
+    <div id="cut" aria-live="polite" hidden><strong></strong><p></p></div>
+  </section>
+  <div id="play">
+    <button id="go" type="button" class="main">멈춤</button>
+    <button id="speed" type="button">1배속</button>
+    <button id="again" type="button">새 이야기</button>
+    <p id="legend"><span class="key"><svg viewBox="0 0 44 16" aria-hidden="true"><path class="thread back" d="M3 12L10 4L17 12L24 4L31 12L38 4"/><path class="thread" d="M3 12L10 4L17 12L24 4L31 12L38 4"/></svg>맹약</span><span class="key"><svg viewBox="0 0 44 16" aria-hidden="true"><path class="shred" d="M6 13q4 0 5-9M18 4q4 0 5 9M30 13q4 0 5-9"/></svg>배신으로 터진 실</span></p>
+  </div>
+  <section id="labStage" hidden></section>
+</main>
+<aside id="panel">
+  <div id="tabs" role="tablist" aria-label="메뉴">
+    <button id="tab-watch" type="button" role="tab" aria-controls="page-watch" aria-selected="true">구경하기</button>
+    <button id="tab-reign" type="button" role="tab" aria-controls="page-reign" aria-selected="false" tabindex="-1">왕 되기</button>
+    <button id="tab-lab" type="button" role="tab" aria-controls="page-lab" aria-selected="false" tabindex="-1">규칙 실험</button>
+  </div>
+  <section id="page-watch" role="tabpanel" aria-labelledby="tab-watch">
+    <div id="cast"></div>
+    <div id="care"></div>
+    <div id="end" hidden></div>
+    <ol id="tale" aria-label="연대기"></ol>
+  </section>
+  <section id="page-reign" role="tabpanel" aria-labelledby="tab-reign" hidden>
+    <div id="throne"></div>
+    <div id="care2"></div>
+    <ol id="tale2" aria-label="내 연대기"></ol>
+  </section>
+  <section id="page-lab" role="tabpanel" aria-labelledby="tab-lab" hidden></section>
+  <footer><a href="https://github.com/MoriochoRadio/ai-betrayal-kingdom">만든 방법과 잰 숫자</a></footer>
+</aside>
+<noscript>이 게임은 자바스크립트가 있어야 움직여요.</noscript>
+<script src="src/realm.wasm.js?v=1"></script>
+<script src="src/part.js?v=1"></script>
+<script src="src/realm.js?v=1"></script>
+<script src="src/worker.js?v=1"></script>
+<script src="src/look.js?v=1"></script>
+<script src="src/quilt.js?v=1"></script>
+<script src="src/tale.js?v=1"></script>
+<script src="data/worlds.js?v=1"></script>
+<script src="data/sweeps.js?v=1"></script>
+<script src="data/hall.js?v=1"></script>
+<script src="src/lab.js?v=1"></script>
+<script src="src/app.js?v=1"></script>
+</body>
+</html>

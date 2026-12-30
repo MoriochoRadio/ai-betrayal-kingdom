@@ -17,7 +17,7 @@ typedef unsigned int u32;
 
 typedef struct { float len, known, mem, rumor, rich, scarce, noise; } Rules;
 typedef struct { float cost, trade, guard, sneak, away, aid, aidcost, fail, tile, eat, start, burn, raid, loot, more, late; } World;
-World w0 = { .cost = 1, .trade = 3, .guard = 2.2f, .sneak = 0.45f, .away = 1, .aid = 1, .aidcost = 0.7f, .fail = 2, .tile = 1, .eat = 0.7f, .start = 6, .burn = 0.5f, .raid = 1, .loot = 5, .more = 0, .late = 0.3f };
+World w0 = { .cost = 1, .trade = 3, .guard = 2.2f, .sneak = 0.45f, .away = 1, .aid = 1, .aidcost = 0.7f, .fail = 2, .tile = 1, .eat = 0.7f, .start = 6, .burn = 1, .raid = 1, .loot = 5, .more = 0, .late = 0.3f };
 Rules rules = { 20, 0, 0.95f, 0.8f, 1.0f, 0.3f, 0.02f };
 
 typedef struct {
@@ -28,7 +28,7 @@ typedef struct {
   int pact[K][K], last[K][K], offer[K][K], order[K], stray[K], help[K][K], won[K];
   float prOffer[K][K], prHelp[K][K];
   int who[K];                                        // 두뇌 번호
-  int nOffer[K], nMeet[K], nPact[K], nStab[K], nRaid[K], nBack[K], nAsk[K], nAid[K], nYear[K], nKept[K];
+  int nOffer[K], nMeet[K], nPact[K], nStab[K], nRaid[K], nBack[K], nEven[K], nAsk[K], nAid[K], nYear[K], nKept[K], nSore[K], nSoft[K]; float hot, cold; int nHot, nCold;
   float took[K]; int from[K], lost[K][2], defect[K];
 } Game;
 Game g; Game save[4];
@@ -110,7 +110,7 @@ API void envoys(void) {
   for (int i = 0; i < K; i++) for (int j = 0; j < K; j++) g.pact[i][j] = 0;
 }
 API void sign(void) { // 양쪽 다 손을 내밀면 맹약
-  for (int i = 0; i < K; i++) for (int j = 0; j < K; j++) { g.pact[i][j] = g.offer[i][j] && g.offer[j][i]; if (g.adj[i][j]) { g.nMeet[i]++; g.nOffer[i] += g.offer[i][j]; g.nPact[i] += g.pact[i][j]; } }
+  for (int i = 0; i < K; i++) for (int j = 0; j < K; j++) { g.pact[i][j] = g.offer[i][j] && g.offer[j][i]; if (g.adj[i][j]) { g.nMeet[i]++; g.nOffer[i] += g.offer[i][j]; if (g.grudge[i][j] > 0.3f) { g.nSore[i]++; g.nSoft[i] += g.offer[i][j]; } g.nPact[i] += g.pact[i][j]; } }
 }
 // 2. 봉인된 명령: 남아 있을지, 누구를 칠지. 모두 같은 때 정함
 static void plan(int i, float *pr) {
@@ -120,7 +120,7 @@ static void plan(int i, float *pr) {
 API void orders(void) {
   save[0] = g;
   for (int i = 0; i < K; i++) { g.order[i] = -1; g.stray[i] = 0; if (!g.alive[i] || i == human) { for (int j = 0; j < K; j++) g.want[i][j] = 0; continue; }
-    plan(i, g.want[i]); float u = uni(&g.rng); for (int j = 0; j < K; j++) { u -= g.want[i][j]; if (u < 0) { g.order[i] = j; break; } } }
+    plan(i, g.want[i]); for (int j = 0; j < K; j++) if (g.pact[i][j]) { if (g.grudge[i][j] > 0.3f) g.hot += g.want[i][j], g.nHot++; else g.cold += g.want[i][j], g.nCold++; } float u = uni(&g.rng); for (int j = 0; j < K; j++) { u -= g.want[i][j]; if (u < 0) { g.order[i] = j; break; } } }
 }
 API void accidents(void) { // 오해: 명령 없이 군대가 국경을 넘음
   for (int i = 0; i < K; i++) if (g.alive[i] && g.order[i] < 0 && uni(&g.rng) < rules.noise) // 사람 나라에도 일어남
@@ -144,15 +144,16 @@ static int seize(int a, int v) {
     int touch = 0; for (int d = 0; d < 4; d++) { int u = nb(t, d); touch |= u >= 0 && g.owner[u] == a; } if (!touch) continue; n += 3 + uni(&g.rng) * 0.5f; if (n > bs) bs = n, best = t; }
   if (best >= 0) g.owner[best] = a, moved = 1; return best; }
 static inline float fmin2(float a, float b) { return a < b ? a : b; }
+double lateStab[20], lateYear[20]; // 막이 내리기 몇 해 전에 찌르나
 API void settle(void) { // 4. 싸움, 소문, 기억, 추수
-  moved = 0;
+  moved = 0; lateYear[g.end - 1 - g.year > 19 ? 19 : g.end - 1 - g.year]++;
   float p[K]; for (int a = 0; a < K; a++) { p[a] = g.order[a] >= 0 ? edge(&g, a, g.order[a]) : 0; g.won[a] = 0; g.took[a] = 0; g.lost[a][0] = g.lost[a][1] = -1; g.defect[a] = -1; }
   for (int a = 0; a < K; a++) { int v = g.order[a]; if (v < 0) continue; int stab = g.pact[a][v]; g.grain[a] -= w0.cost;
     for (int h = 0; h < K; h++) if (g.prHelp[h][a] >= 0) { g.nAsk[h]++; g.nAid[h] += g.help[h][a]; if (g.help[h][a]) { g.grain[h] -= w0.aidcost; g.good[v][h] += 2; for (int k = 0; k < K; k++) if (k != h && k != v && uni(&g.rng) < rules.rumor) g.fame[k][h] += 1; } else g.good[v][h] *= 0.5f; }
     if (uni(&g.rng) < p[a]) { g.won[a] = 1; float want = rules.rich * (stab ? w0.loot : w0.raid), loot = fmin2(want, g.grain[v] > 0 ? g.grain[v] : 0);
       g.grain[v] -= loot * (1 + w0.burn); g.grain[a] += loot; g.took[a] = loot; for (int k = 0; k < 1 + (stab && uni(&g.rng) < w0.more); k++) g.lost[a][k] = seize(a, v);
     } else g.grain[a] -= w0.fail;
-    if (!g.stray[a]) { if (stab) g.nStab[a]++; else { g.nRaid[a]++; if (g.grudge[a][v] + g.raid[a][v] > 0.3f) g.nBack[a]++; } }
+    if (!g.stray[a]) { if (stab) lateStab[g.end - 1 - g.year > 19 ? 19 : g.end - 1 - g.year]++; int sore = g.grudge[a][v] + g.raid[a][v] > 0.3f; if (stab) g.nStab[a]++, g.nEven[a] += sore; else g.nRaid[a]++, g.nBack[a] += sore; }
     if (stab) g.grudge[v][a] += 1; else g.raid[v][a] += 1;
     for (int k = 0; k < K; k++) if (k != a && k != v && g.alive[k] && uni(&g.rng) < rules.rumor) g.ill[k][a] += stab ? 1.0f : 0.3f; }
   float yield = g.dry ? 0.3f : 1.0f;
@@ -169,32 +170,34 @@ API float wealth(int i) { return g.alive[i] ? g.grain[i] + w0.tile * g.land[i] :
 
 // 진화 ------------------------------------------------------------------
 int pop = 240, rounds = 14; float fit[MAXPOP], next[MAXPOP][GENES]; u32 er = 7;
-float muRate = 0.03f, muSize = 0.45f; int tour = 3; int deme = 12; float mig = 0.1f, wild = 0.3f; // 고을: 같은 고을끼리 만나고 배우며 가끔 옮겨 감
-typedef struct { double meet, offer, pact, stab, raid, back, ask, aid, year, wealth, alive, games, kept; } Tally;
-Tally sum; float stat[MAXPOP][10];
+float muRate = 0.03f, muSize = 0.45f; int tour = 3; int deme = 12; float mig = 0.1f, wild = 0.3f, roam = 0.3f; int admire = 3; // admire: 고을 몇 곳을 견줘 가장 잘사는 곳을 본받나 // 고을: 같은 고을끼리 만나고 배우며 가끔 옮겨 감
+typedef struct { double meet, offer, pact, stab, raid, back, ask, aid, year, wealth, alive, games, kept, sore, soft, hot, nhot, cold, ncold; } Tally;
+Tally sum; float stat[MAXPOP][11];
 API void seedPop(u32 seed) { er = seed * 747796405u + 2891336453u; if (!er) er = 1; for (int i = 0; i < 8; i++) rnd(&er); for (int i = 0; i < pop; i++) for (int k = 0; k < GENES; k++) brains[i][k] = 0.5f * gauss(&er); }
 API void gather(void) { // 한 세대: 여섯씩 앉혀 여러 판을 두고 평균 살림을 잼
-  static int idx[MAXPOP]; static float seat[MAXPOP]; for (int i = 0; i < pop; i++) seat[i] = 0; for (int i = 0; i < pop; i++) { idx[i] = i; fit[i] = 0; for (int k = 0; k < 10; k++) stat[i][k] = 0; } zero(&sum, sizeof sum);
+  static int idx[MAXPOP]; static float seat[MAXPOP]; for (int i = 0; i < pop; i++) seat[i] = 0; for (int i = 0; i < pop; i++) { idx[i] = i; fit[i] = 0; for (int k = 0; k < 11; k++) stat[i][k] = 0; } zero(&sum, sizeof sum);
   for (int r = 0; r < rounds; r++) {
     for (int d = 0; d < pop; d += deme) for (int i = deme - 1; i > 0; i--) { int j = rnd(&er) % (i + 1), t = idx[d + i]; idx[d + i] = idx[d + j]; idx[d + j] = t; }
     for (int q = 0; q + K <= pop; q += K) {
       newGame(rnd(&er), 0); for (int i = 0; i < K; i++) g.who[i] = idx[q + i];
-      // 떠돌이 왕: 가끔 갓 태어난 두뇌가 한 자리를 차지함. 이게 없으면 평화가 길어질 때 경계심이 사라져 무너짐
-      int odd = -1; if (uni(&er) < wild) { odd = rnd(&er) % K; g.who[odd] = MAXPOP; for (int k = 0; k < GENES; k++) brains[MAXPOP][k] = gauss(&er); }
+      // 낯선 왕: 가끔 한 자리를 다른 고을의 왕이나 갓 태어난 두뇌가 차지함. 이게 없으면 평화가 길어질 때 경계심이 사라져 무너짐
+      int odd = -1; float u = uni(&er); if (u < wild + roam) { odd = rnd(&er) % K; if (u < wild) { g.who[odd] = MAXPOP; for (int k = 0; k < GENES; k++) brains[MAXPOP][k] = gauss(&er); } else { int m; do m = rnd(&er) % pop; while (m / deme == idx[q] / deme); g.who[odd] = m; } }
       playOut();
+      sum.hot += g.hot; sum.nhot += g.nHot; sum.cold += g.cold; sum.ncold += g.nCold;
       for (int i = 0; i < K; i++) if (i != odd) { int m = idx[q + i]; seat[m]++; float w = wealth(i); fit[m] += w / (g.end + 5); sum.wealth += w / (g.end + 5); sum.alive += g.alive[i]; sum.games++;
-        sum.meet += g.nMeet[i]; sum.offer += g.nOffer[i]; sum.pact += g.nPact[i]; sum.stab += g.nStab[i]; sum.raid += g.nRaid[i]; sum.back += g.nBack[i]; sum.ask += g.nAsk[i]; sum.aid += g.nAid[i]; sum.year += g.nYear[i]; sum.kept += g.nKept[i];
-        float *s = stat[m]; s[0] += g.nMeet[i]; s[1] += g.nOffer[i]; s[2] += g.nPact[i]; s[3] += g.nStab[i]; s[4] += g.nRaid[i]; s[5] += g.nBack[i]; s[6] += g.nAsk[i]; s[7] += g.nAid[i]; s[8] += g.nYear[i]; s[9] += g.nKept[i]; }
+        sum.meet += g.nMeet[i]; sum.offer += g.nOffer[i]; sum.pact += g.nPact[i]; sum.stab += g.nStab[i]; sum.raid += g.nRaid[i]; sum.back += g.nBack[i]; sum.ask += g.nAsk[i]; sum.aid += g.nAid[i]; sum.year += g.nYear[i]; sum.kept += g.nKept[i]; sum.sore += g.nSore[i]; sum.soft += g.nSoft[i];
+        float *s = stat[m]; s[0] += g.nMeet[i]; s[1] += g.nOffer[i]; s[2] += g.nPact[i]; s[3] += g.nStab[i]; s[4] += g.nRaid[i]; s[5] += g.nBack[i]; s[6] += g.nAsk[i]; s[7] += g.nAid[i]; s[8] += g.nYear[i]; s[9] += g.nKept[i]; s[10] += g.nEven[i]; }
     } }
   for (int i = 0; i < pop; i++) fit[i] /= seat[i] > 0 ? seat[i] : 1;
 }
 // 실제로 한 행동으로 붙이는 이름. 0 의리파 1 응징파 2 뒤통수파 3 약탈파 4 은둔파
-API int kindOf(int i) { const float *s = stat[i]; float o = s[1] / (s[0] + 1e-6f), st = s[3] / (s[8] + 1e-6f), r = s[4] / (s[8] + 1e-6f), b = s[5] / (s[4] + 1e-6f);
-  return st >= 0.15f ? 2 : r >= 0.12f ? (b >= 0.6f ? 1 : 3) : o >= 0.5f ? 0 : 4; }
+// 기억하는 원한이 있어서 친 것은 앙갚음, 없는데 친 것은 먼저 친 것으로 셈
+API int kindOf(int i) { const float *s = stat[i]; float y = s[8] + 1e-6f, first = (s[3] - s[10]) / y, raid = (s[4] - s[5]) / y, even = (s[10] + s[5]) / y;
+  return first >= 0.1f && first >= raid ? 2 : raid >= 0.1f ? 3 : even >= 0.08f ? 1 : s[1] >= 0.5f * s[0] ? 0 : 4; }
 API void breed(void) {
   float rich[MAXPOP]; int nd = pop / deme; for (int d = 0; d < nd; d++) { rich[d] = 0; for (int i = 0; i < deme; i++) rich[d] += fit[d * deme + i]; }
   for (int i = 0; i < pop; i++) { int d0 = i / deme;
-    if (uni(&er) < mig) { d0 = rnd(&er) % nd; for (int k = 1; k < 3; k++) { int c = rnd(&er) % nd; if (rich[c] > rich[d0]) d0 = c; } } // 잘사는 고을의 왕을 본받음
+    if (uni(&er) < mig) { d0 = rnd(&er) % nd; for (int k = 1; k < admire; k++) { int c = rnd(&er) % nd; if (rich[c] > rich[d0]) d0 = c; } } // 잘사는 고을의 왕을 본받음
     d0 *= deme; int b = d0 + rnd(&er) % deme; for (int k = 1; k < tour; k++) { int c = d0 + rnd(&er) % deme; if (fit[c] > fit[b]) b = c; }
     int m = b; if (uni(&er) < 0.2f) m = d0 + rnd(&er) % deme; if (fit[m] < fit[b] * 0.9f) m = b;
     for (int k = 0; k < GENES; k++) { float v = brains[m == b || (rnd(&er) & 64) ? b : m][k]; if (uni(&er) < muRate) v += muSize * gauss(&er); next[i][k] = v * 0.9995f; } }
@@ -218,13 +221,22 @@ API void back(int k) { g = save[k]; }
 // 갈림길: 저장해 둔 순간(save[0], 명령 직전)부터 나머지를 n번 다시 살아 봄. v를 치는 세상과 지키는 세상의 a 살림 차이
 float forkOut[4];
 API float *fork2(int a, int v, int n, u32 seed) {
-  Game was = g; int hu = human; human = -1; double s1 = 0, s0 = 0, d2 = 0; int d1 = 0;
+  Game was = g; save[1] = save[0]; int hu = human; human = -1; double s1 = 0, s0 = 0, d2 = 0; int d1 = 0;
   for (int k = 0; k < n; k++) { float w[2]; for (int b = 0; b < 2; b++) {
-      g = save[0]; g.rng = (seed + k) * 2654435761u | 1; for (int q = 0; q < 6; q++) rnd(&g.rng);
+      g = save[1]; g.rng = (seed + k) * 2654435761u | 1; for (int q = 0; q < 6; q++) rnd(&g.rng);
       if (rules.known < 0.5f) { g.end = g.year + 1; while (g.end < 400 && uni(&g.rng) > 1 / rules.len) g.end++; }
       orders(); g.order[a] = b ? v : -1; g.rng = (seed + k) * 747796405u | 1; for (int q = 0; q < 6; q++) rnd(&g.rng);
       accidents(); calls(); settle(); playOut(); w[b] = wealth(a); }
-    s1 += w[1]; s0 += w[0]; d1 += w[1] > w[0]; }
-  g = was; human = hu; forkOut[0] = s1 / n; forkOut[1] = s0 / n; forkOut[2] = (float)d1 / n; return forkOut; }
+    s1 += w[1]; s0 += w[0]; d1 += w[1] > w[0]; d2 += (double)(w[1] - w[0]) * (w[1] - w[0]); }
+  g = was; save[0] = save[1]; human = hu; forkOut[0] = s1 / n; forkOut[1] = s0 / n; forkOut[2] = (float)d1 / n; forkOut[3] = d2 / n; return forkOut; }
 // 까닭: 입력 묶음(mask)을 가렸을 때 i가 j를 치고 싶은 확률
 API float wantWithout(int i, int j, int mask) { Game was = g; g = save[0]; int m = muted; muted = mask; float pr[K]; plan(i, pr); muted = m; g = was; return pr[j]; }
+// 섞어 앉히기: 의리파 m명과 뒤통수파 6-m명이 한 판을 살 때 두 갈래의 평균 살림(한 해로 나눈 값)
+#define HALL 40
+float hall[5][HALL][GENES], mixOut[4];
+API float *hallAt(int k) { return hall[k][0]; }
+API float *mix(int a, int b, int m, int n, u32 seed) {
+  double w[2] = { 0, 0 }, e[2] = { 0, 0 }; int c[2] = { 0, 0 }; u32 r = seed * 747796405u | 1; for (int i = 0; i < 8; i++) rnd(&r); int hu = human; human = -1;
+  for (int t = 0; t < n; t++) { newGame(rnd(&r), 0); for (int i = 0; i < K; i++) { const float *from = hall[i < m ? a : b][rnd(&r) % HALL]; for (int g_ = 0; g_ < GENES; g_++) brains[MAXPOP + i][g_] = from[g_]; }
+    int end = g.end; playOut(); for (int i = 0; i < K; i++) { int k = i >= m; double x = wealth(i) / (end + 5); w[k] += x; e[k] += x * x; c[k]++; } }
+  human = hu; for (int k = 0; k < 2; k++) { double q = c[k] ? w[k] / c[k] : 0; mixOut[k] = q; mixOut[k + 2] = c[k] ? __builtin_sqrtf((float)(e[k] / c[k] - q * q) / c[k]) : 0; } return mixOut; }

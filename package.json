@@ -1,0 +1,12 @@
+{
+  "name": "ai-betrayal-kingdom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "맹약과 배신을 스스로 배운 여섯 나라 왕들의 웹 게임",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "test": "node --test tests/*.test.cjs",
+    "build": "sh tools/build-realm.sh"
+  },
+  "devDependencies": { "jsdom": "31.3.0" }
+}

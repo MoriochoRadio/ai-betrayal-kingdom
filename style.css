@@ -1,0 +1,128 @@
+/* 재단 매트 위의 조각보. 붉은 실만 맹약의 색으로 씀 */
+:root { --mat: #1c5750; --mat2: #17483f; --grid: #2a6b62; --chalk: #f7f4e3; --paper: #eef3f0; --paper2: #dfe8e3; --ink: #14302c; --sub: #48655f; --line: #b9cac3; --thread: #d93844; --display: "Bagel Fat One", "Gothic A1", sans-serif; }
+* { box-sizing: border-box; }
+html { height: 100%; }
+body { margin: 0; min-height: 100%; font: 400 16px/1.6 "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); background: var(--mat); word-break: keep-all; overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #ffd257; outline-offset: 2px; }
+b, strong { font-weight: 800; }
+small { font-size: 14px; color: var(--sub); }
+
+#stage { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 18px 26px 16px; color: var(--chalk); background: var(--mat); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 40px 40px; overflow: hidden; }
+#head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font: 400 40px/1.1 var(--display); color: var(--chalk); }
+#when { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+#mapBox { position: relative; flex: 1; min-height: 0; display: flex; }
+#quilt { width: 100%; height: 100%; display: block; overflow: visible; }
+.thread { fill: none; stroke: var(--thread); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.thread.back { stroke: #fff6e8; stroke-width: 7; }
+.shred { fill: none; stroke: var(--thread); stroke-width: 3.6; stroke-linecap: round; }
+.chalk { stroke: var(--chalk); stroke-width: 5; stroke-dasharray: 2 10; stroke-linecap: round; fill: none; }
+.chalk.stab { stroke-width: 7; }
+.aid { fill: none; stroke: #ffd257; stroke-width: 5; stroke-dasharray: 12 8; stroke-linecap: round; }
+.king { cursor: pointer; outline: none; }
+.halo { fill: none; stroke: none; }
+.king:hover .halo, .king.pick .halo { stroke: var(--chalk); stroke-width: 3; stroke-dasharray: 7 5; }
+.king:focus-visible .halo { stroke: #ffd257; stroke-width: 5; }
+.tag { font: 800 15px "Gothic A1", sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .thread.sew { stroke-dasharray: 100; animation: sew .7s ease-out both; }
+  @keyframes sew { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  .shred { animation: rip .9s cubic-bezier(.2, .8, .3, 1) both; transform-box: fill-box; transform-origin: center; }
+  .shred.s1 { animation-delay: .06s; } .shred.s2 { animation-delay: .12s; }
+  @keyframes rip { from { transform: scale(.2) rotate(-50deg); } to { transform: none; } }
+  .patch.new { animation: flip .6s ease-out both; transform-box: fill-box; transform-origin: center; }
+  @keyframes flip { from { transform: scale(.3) rotate(-14deg); opacity: .2; } }
+  .blade.a { animation: snipA .34s ease-in-out 3 alternate; } .blade.b { animation: snipB .34s ease-in-out 3 alternate; }
+  @keyframes snipA { from { transform: rotate(16deg); } } @keyframes snipB { from { transform: rotate(-16deg); } }
+  .shake { animation: shake .4s linear; }
+  @keyframes shake { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 2px); } }
+}
+#cut { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(560px, 94%); padding: 12px 20px 14px; background: var(--ink); color: var(--chalk); border: 2px dashed var(--chalk); outline: 6px solid var(--ink); text-align: center; pointer-events: none; }
+#cut strong { display: block; font: 400 34px/1.15 var(--display); color: #ff6f78; }
+#cut p { margin: 4px 0 0; }
+#play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#play button { padding: 9px 16px; background: transparent; border: 2px solid var(--chalk); color: var(--chalk); font-weight: 800; border-radius: 0; }
+#play button:hover { background: var(--mat2); }
+#play .main { background: var(--chalk); color: var(--ink); min-width: 92px; }
+#play .main:hover { background: #fff; }
+#legend { margin: 0 0 0 auto; display: flex; gap: 16px; font-size: 14px; }
+.key { display: inline-flex; align-items: center; gap: 6px; } .key svg { width: 40px; height: 16px; }
+.key .thread { stroke-width: 3; } .key .thread.back { stroke-width: 6; }
+
+/* 핑킹가위로 자른 종이 */
+#panel { position: relative; background: var(--paper); padding: 0 24px 24px 36px; min-height: 100vh; -webkit-mask: conic-gradient(from 45deg at 0 50%, #000 90deg, #0000 0) 0 0 / 11px 18px repeat-y, linear-gradient(#000 0 0) 10px 0 / 100% 100% no-repeat; mask: conic-gradient(from -135deg at 100% 50%, #000 90deg, #0000 0) 0 0 / 11px 18px repeat-y, linear-gradient(#000 0 0) 10px 0 / 100% 100% no-repeat; }
+#tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 4px; margin: 0 -24px 14px -8px; padding: 14px 24px 0 8px; background: var(--paper); border-bottom: 2px solid var(--ink); }
+#tabs button { flex: 1; padding: 10px 4px 11px; border: 0; background: none; font-weight: 800; font-size: 16px; color: var(--sub); }
+#tabs button[aria-selected=true] { background: var(--ink); color: var(--chalk); }
+h2 { font: 400 25px/1.25 var(--display); margin: 6px 0 8px; }
+h3 { font-size: 16px; font-weight: 800; margin: 18px 0 6px; }
+#panel p { margin: 0 0 10px; }
+.btn { padding: 11px 18px; border: 2px solid var(--ink); background: var(--ink); color: var(--chalk); font-weight: 800; }
+.btn:hover { background: #24504a; } .btn.soft { background: transparent; color: var(--ink); } .btn.soft:hover { background: var(--paper2); }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+
+#cast { display: grid; gap: 2px; margin-bottom: 12px; }
+.who { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 5px 8px 5px 4px; border: 0; background: none; text-align: left; }
+.who:hover { background: var(--paper2); } .who[aria-pressed=true] { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+.who svg { width: 34px; height: 38px; display: block; } .who.dead { opacity: .45; }
+.who b { display: block; line-height: 1.3; } .who small { display: block; line-height: 1.3; }
+.who .val { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* 세탁 라벨 */
+.care { background: #fff; padding: 16px 18px 12px; margin: 4px 0 16px; border-top: 3px dashed var(--thread); position: relative; }
+.care h2 { margin: 0 0 2px; } .care dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 10px 0; } .care dt { color: var(--sub); } .care dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.care .warn { font-weight: 800; border: 2px solid var(--ink); padding: 6px 10px; text-align: center; }
+.care .x { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 20px; }
+.eyes { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .eyes th { text-align: left; font-weight: 400; color: var(--sub); font-size: 14px; padding: 3px 0; } .eyes td { padding: 4px 0; border-top: 1px solid var(--line); } .eyes td + td, .eyes th + th { text-align: right; padding-left: 8px; }
+.meter { display: inline-block; width: 58px; height: 8px; margin-right: 7px; background: var(--paper2); vertical-align: 1px; } .meter i { display: block; height: 100%; background: #4a3aa7; } .meter.red i { background: var(--thread); }
+
+/* 연대기 */
+#tale, #tale2 { list-style: none; margin: 0; padding: 0; }
+#tale > li, #tale2 > li { padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.yr { font-weight: 800; font-size: 15px; color: var(--sub); } .yr span { font-weight: 400; margin-left: 6px; }
+.ev { margin: 4px 0 0; padding-left: 20px; position: relative; line-height: 1.5; } .ev::before { content: ""; position: absolute; left: 2px; top: 9px; width: 9px; height: 9px; border: 2px solid var(--sub); border-radius: 50%; }
+.ev.pact::before { background: var(--thread); border-color: var(--thread); } .ev.part::before { border-color: var(--thread); } .ev.raid::before, .ev.fall::before { background: var(--ink); border-color: var(--ink); border-radius: 0; } .ev.aid::before { background: #d08a00; border-color: #d08a00; }
+.ev.stab { margin: 8px 0; padding: 10px 12px 10px 14px; background: #fff; border-left: 5px solid #4a3aa7; } .ev.stab::before { display: none; }
+.ev.stab p { margin: 6px 0 0; font-size: 15px; } .ev.stray { font-style: normal; } .ev.stray::before { border-style: dotted; }
+
+/* 왕 되기 */
+.pick6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; } .pick6 button { background: #fff; border: 2px solid var(--line); padding: 10px 4px 8px; font-weight: 800; } .pick6 button:hover { border-color: var(--ink); } .pick6 svg { width: 48px; height: 54px; display: block; margin: 0 auto 4px; }
+.ask { background: #fff; padding: 14px 16px; margin-bottom: 14px; border-top: 3px dashed var(--thread); } .ask h2 { margin-top: 0; }
+.opt { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; width: 100%; min-height: 50px; padding: 6px 10px; margin: 6px 0; background: var(--paper); border: 2px solid var(--line); text-align: left; } .opt svg { width: 30px; height: 34px; } .opt b { display: block; line-height: 1.3; } .opt small { display: block; line-height: 1.35; } .opt em { font-style: normal; font-weight: 800; font-size: 14px; color: var(--sub); }
+.opt[aria-pressed=true] { border-color: var(--thread); background: #fff; } .opt[aria-pressed=true] em { color: #b3202c; } .opt.hit[aria-pressed=true] { border-color: #4a3aa7; } .opt.hit[aria-pressed=true] em { color: #4a3aa7; }
+.grid { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; } .grid th { font-weight: 600; font-size: 14px; text-align: left; width: 62px; padding: 0; } .grid td { height: 24px; padding: 0; text-align: center; font-size: 12px; font-weight: 800; background: var(--paper2); color: #fff; } .grid td.gone { background: transparent; } .grid td.bond { box-shadow: inset 0 -4px 0 var(--thread); }
+.rank { margin: 8px 0; padding: 0; list-style: none; } .rank li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); } .rank .me { font-weight: 800; }
+
+/* 규칙 실험 */
+.rule { margin: 14px 0 0; } .rule label { display: flex; justify-content: space-between; font-weight: 600; } .rule output { font-weight: 800; font-variant-numeric: tabular-nums; } .rule input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--ink); } .rule small { display: block; line-height: 1.4; }
+.rule.check label { justify-content: flex-start; gap: 10px; align-items: center; } .rule.check input { width: 22px; height: 22px; accent-color: var(--ink); }
+#labStage { flex: 1; min-height: 0; overflow: auto; background: var(--paper); color: var(--ink); padding: 18px 20px 26px; }
+#labStage h2:not(:first-child) { margin-top: 26px; }
+.worlds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.world { border: 0; background: none; padding: 0; text-align: left; line-height: 1.3; } .world .cloth { display: flex; flex-direction: column; gap: 2px; height: 104px; clip-path: polygon(0 5px, 5% 0, 10% 5px, 15% 0, 20% 5px, 25% 0, 30% 5px, 35% 0, 40% 5px, 45% 0, 50% 5px, 55% 0, 60% 5px, 65% 0, 70% 5px, 75% 0, 80% 5px, 85% 0, 90% 5px, 95% 0, 100% 5px, 100% calc(100% - 5px), 95% 100%, 90% calc(100% - 5px), 85% 100%, 80% calc(100% - 5px), 75% 100%, 70% calc(100% - 5px), 65% 100%, 60% calc(100% - 5px), 55% 100%, 50% calc(100% - 5px), 45% 100%, 40% calc(100% - 5px), 35% 100%, 30% calc(100% - 5px), 25% 100%, 20% calc(100% - 5px), 15% 100%, 10% calc(100% - 5px), 5% 100%, 0 calc(100% - 5px)); }
+.world .cloth i { display: block; min-height: 0; } .world small { display: block; margin-top: 4px; } .world b { font-variant-numeric: tabular-nums; } .world[aria-pressed=true] { box-shadow: 0 0 0 3px var(--ink); outline-offset: 5px; background: #fff; }
+.kinds { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; font-size: 15px; }
+.chart { position: relative; } .chart svg { width: 100%; height: auto; display: block; overflow: visible; } .chart text { font: 400 13px "Gothic A1", sans-serif; fill: var(--sub); } .chart .lab { font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+.tip { position: absolute; z-index: 4; pointer-events: none; background: var(--ink); color: var(--chalk); padding: 6px 10px; font-size: 14px; line-height: 1.45; white-space: nowrap; }
+.top h2 { margin-top: 0 !important; } .top .world .cloth { height: 78px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.say { font-size: 18px; line-height: 1.55; max-width: 46em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .seg button { border: 2px solid var(--line); background: none; padding: 6px 12px; font-weight: 600; } .seg button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--chalk); }
+details table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 8px; } details td, details th { padding: 3px 12px 3px 0; text-align: right; border-bottom: 1px solid var(--line); } details th:first-child, details td:first-child { text-align: left; } summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+footer { margin-top: 26px; font-size: 14px; } footer a { color: var(--ink); }
+#err { background: #fff; padding: 12px; border: 2px solid var(--thread); }
+
+@media (max-width: 960px) {
+  body { display: block; }
+  #stage { position: static; height: auto; padding: 12px 12px 14px; }
+  #mapBox { flex: none; } #quilt { height: auto; aspect-ratio: 852 / 630; }
+  h1 { font-size: 30px; } #when { font-size: 15px; } #legend { display: none; }
+  .tag { font-size: 21px; } #cut { bottom: -8px; padding: 8px 12px 10px; line-height: 1.45; } #cut strong { font-size: 26px; }
+  #panel { -webkit-mask: none; mask: none; padding: 0 16px 24px; min-height: 60vh; } #tabs { margin: 0 -16px 12px; padding: 0 0 0; }
+  #tabs button { border-radius: 0; min-height: 48px; }
+  .worlds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .world .cloth { height: 84px; } .two { grid-template-columns: 1fr; gap: 8px; } #labStage { padding: 14px; overflow: visible; }
+}
