@@ -49,7 +49,7 @@ h1 { margin: 0; font: 400 40px/1.1 var(--display); color: var(--chalk); }
 #play .main { background: var(--chalk); color: var(--ink); min-width: 92px; }
 #play .main:hover { background: #fff; }
 #legend { margin: 0 0 0 auto; display: flex; gap: 16px; font-size: 14px; }
-.key { display: inline-flex; align-items: center; gap: 6px; } .key svg { width: 40px; height: 16px; }
+.key { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; } .key svg { width: 40px; height: 16px; }
 .key .thread { stroke-width: 3; } .key .thread.back { stroke-width: 6; }
 
 /* 핑킹가위로 자른 종이 */
@@ -119,6 +119,7 @@ h3 { font-size: 16px; font-weight: 800; margin: 18px 0 6px; }
 .say { font-size: 18px; line-height: 1.55; max-width: 46em; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .seg button { border: 2px solid var(--line); background: none; padding: 6px 12px; font-weight: 600; } .seg button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--chalk); }
 #duel { overflow-x: auto; } .duel { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 560px; font-variant-numeric: tabular-nums; } .duel th { font-size: 14px; font-weight: 600; text-align: left; padding: 4px; } .duel td { padding: 6px 8px; background: var(--paper2); line-height: 1.25; } .duel td b { font-size: 17px; } .duel td small { display: block; color: inherit; } .duel .own { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+#sweepT, #duel { overflow-x: auto; }
 details table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 8px; } details td, details th { padding: 3px 12px 3px 0; text-align: right; border-bottom: 1px solid var(--line); } details th:first-child, details td:first-child { text-align: left; } summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 footer { margin-top: 26px; font-size: 14px; } footer a { color: var(--ink); }
 #err { background: #fff; padding: 12px; border: 2px solid var(--thread); }
@@ -128,8 +129,8 @@ footer { margin-top: 26px; font-size: 14px; } footer a { color: var(--ink); }
   #stage { position: static; height: auto; padding: 12px 12px 14px; }
   #mapBox { flex: none; } #quilt { height: auto; aspect-ratio: 852 / 630; }
   h1 { font-size: 30px; } #when { font-size: 15px; } #legend { display: none; }
-  .tag { font-size: 21px; } #cut { bottom: -8px; padding: 8px 12px 10px; line-height: 1.45; } #cut strong { font-size: 26px; }
+  .name { transform: translateY(5px) scale(1.42); } .chart text { font-size: 18px; } #cut { bottom: -8px; padding: 8px 12px 10px; line-height: 1.45; } #cut strong { font-size: 26px; }
   #panel { -webkit-mask: none; mask: none; padding: 0 16px 24px; min-height: 60vh; } #tabs { margin: 0 -16px 12px; padding: 0 0 0; }
   #tabs button { border-radius: 0; min-height: 48px; }
-  .worlds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .world .cloth { height: 84px; } .two { grid-template-columns: 1fr; gap: 8px; } #labStage { padding: 14px; overflow: visible; }
+  .worlds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .world .cloth { height: 84px; } .two { grid-template-columns: 1fr; gap: 8px; } #labStage { flex: none; min-width: 0; max-width: 100%; padding: 14px; overflow: visible; }
 }

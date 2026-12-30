@@ -77,7 +77,9 @@
   // 연대기 ----------------------------------------------------------------
   const log = (y, ev) => { if (!ev.length) { return; } const top = S.log[0]; if (top && top.y === y) top.ev.push(...ev); else S.log.unshift({ y, dry: R.dry[0], ev: ev.slice() }); tale(); };
   const evHtml = e => `<div class="ev ${e.kind}">${e.html}${e.q ? BK.inquestHtml(e.q) : ''}</div>`;
-  const tale = () => { const el = S.me >= 0 ? $('tale2') : $('tale'); el.innerHTML = S.log.map(g => `<li><div class="yr">${g.y}년째${g.dry ? '<span>가뭄</span>' : ''}</div>${g.ev.map(evHtml).join('')}</li>`).join(''); };
+  // 해마다 똑같이 되풀이된 싸움은 한 줄로 묶음
+  const tale = () => { const el = S.me >= 0 ? $('tale2') : $('tale'), rows = [], key = g => g.ev.every(e => e.same) ? g.ev.filter(e => e.same !== '+').map(e => e.same).sort().join() : ''; for (const g of S.log) { const k = key(g), l = rows[rows.length - 1]; if (k && l && l.k === k && l.from === g.y + 1) l.from = g.y; else rows.push({ k, g, from: g.y }); }
+    el.innerHTML = rows.map(({ g, from }) => `<li><div class="yr">${from < g.y ? from + '~' : ''}${g.y}년째${g.dry && from === g.y ? '<span>가뭄</span>' : ''}${from < g.y ? `<span>같은 싸움이 ${g.y - from + 1}년 이어짐</span>` : ''}</div>${g.ev.map(evHtml).join('')}</li>`).join(''); };
 
   const WORLD_SAY = ['의리파가 많은 세상이에요', '당하면 꼭 갚는 세상이에요', '뒤통수파가 많은 세상이에요', '약탈파가 많은 세상이에요', '은둔파가 많은 세상이에요'];
   const homeSay = () => `${app.world.any ? '' : app.world.name.replace(/, 세상 \d+$/, '') + ', '}<b>세상 ${S.home}</b>의 왕들이에요. ${WORLD_SAY[S.most]}(${pct(S.share)}).${app.world.any ? '' : ' <button type="button" class="link" data-do="anyworld">기본 규칙의 세상들로 돌아가기</button>'}`;
