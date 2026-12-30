@@ -2,7 +2,7 @@
 BK_PART(function (root) {
   'use strict';
   const BK = root.BK, K = 6, T = 48;
-  BK.K = K; BK.T = T; BK.W = 8; BK.H = 6; BK.GENES = 144; BK.SCALE = 14;
+  BK.K = K; BK.T = T; BK.W = 8; BK.H = 6; BK.GENES = 144; BK.SCALE = 14; BK.AHEAD = 6;
   BK.KINDS = ['의리파', '응징파', '뒤통수파', '약탈파', '은둔파'];
   BK.RULES = { len: 20, known: 0, mem: 0.95, rumor: 0.8, rich: 1, scarce: 0.3, noise: 0.02 };
   const FIELDS = ['owner', 'land', 'alive', 'adj', 'grain', 'want', 'grudge', 'raid', 'good', 'ill', 'fame', 'pact', 'last', 'offer', 'order', 'stray', 'help', 'won', 'prOffer', 'prHelp', 'took', 'lost', 'defect', 'year', 'end', 'over', 'dry', 'who', 'nStab', 'nPact', 'nRaid', 'nAid', 'nAsk'];
@@ -32,8 +32,8 @@ BK_PART(function (root) {
     R.wealth = i => x.wealth(i);
     // 두뇌에서 바로 읽는 까닭: 본 것 하나씩을 가렸을 때 칠 확률이 얼마나 줄어드나
     R.reasons = (i, j) => { const full = x.wantWithout(i, j, 0), out = []; for (const g of BK.SIGHTS) { const w = x.wantWithout(i, j, g.mask); out.push({ key: g.key, drop: full - w, without: w }); } return { full, list: out.sort((a, b) => b.drop - a.drop) }; };
-    // 갈림길: 명령 직전으로 돌아가 치는 세상과 참는 세상을 n번씩 끝까지 살아 봄
-    R.fork = (i, j, n, seed) => { const o = new Float32Array(buf, x.fork2(i, j, n, seed), 4); return { n, hit: o[0], keep: o[1], better: o[2], sq: o[3] }; };
+    // 갈림길: 명령 직전으로 돌아가 치는 세상과 참는 세상을 n번씩 여섯 해 동안 살아 봄
+    R.fork = (i, j, n, seed) => { const o = new Float32Array(buf, x.fork2(i, j, n, seed, BK.AHEAD), 4); return { n, hit: o[0], keep: o[1], better: o[2], sq: o[3] }; };
     R.forks = async (i, j, times, seed) => { const s = { n: 0, hit: 0, keep: 0, sq: 0 }; for (let k = 0; k < times; k++) { const f = R.fork(i, j, 150, seed + k * 977), t = s.n + 150; for (const q of ['hit', 'keep', 'sq']) s[q] = (s[q] * s.n + f[q] * 150) / t; s.n = t; await new Promise(r => setTimeout(r, 0)); } const d = s.hit - s.keep; s.err = Math.sqrt(Math.max(0, s.sq - d * d) / s.n); return s; };
     return R;
   };

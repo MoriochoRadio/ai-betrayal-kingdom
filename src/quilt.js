@@ -31,8 +31,8 @@
   /* s: { owner, pact(36), fresh(36, 새 맹약), torn:[[a,v]], hits:[{a,v,stab,help:[]}], mood[6], me, pick, names, seal(명령 봉인 중), fell:[t] } */
   BK.drawQuilt = s => {
     const o = s.owner, seats = BK.seats(o), torn = new Set((s.torn || []).map(p => Math.min(...p) * 6 + Math.max(...p))), out = [];
-    out.push(`<defs>${BK.fabricDefs()}<filter id="soft" x="-5%" y="-5%" width="110%" height="112%"><feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#06201C" flood-opacity=".5"/></filter></defs>`);
-    out.push('<g filter="url(#soft)">');
+    out.push(`<defs>${BK.fabricDefs()}</defs>`);
+    out.push('<g class="cloth">');
     for (let t = 0; t < 48; t++) { const p = corners(t), L = BK.LANDS[o[t]]; out.push(`<g class="patch${s.fell && s.fell.includes(t) ? ' new' : ''}" data-k="${o[t]}"><polygon points="${poly(inset(p, 3))}" fill="url(#f${o[t]})" stroke="${L.mark}" stroke-width="1.5" stroke-linejoin="round"/><polygon points="${poly(inset(p, 11))}" fill="none" stroke="${L.art === 'cross' ? '#8C7B5C' : '#fff'}" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="5 4"/></g>`); }
     out.push('</g><g class="threads">');
     for (const [a, b, p, q] of EDGES) { const i = o[a], j = o[b]; if (i === j) continue; const key = Math.min(i, j) * 6 + Math.max(i, j);

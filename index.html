@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="stage">
@@ -22,6 +22,7 @@
     <button id="go" type="button" class="main">멈춤</button>
     <button id="speed" type="button">1배속</button>
     <button id="again" type="button">새 이야기</button>
+    <button id="sound" type="button" aria-pressed="false">소리 켜기</button>
     <p id="legend"><span class="key"><svg viewBox="0 0 44 16" aria-hidden="true"><path class="thread back" d="M3 12L10 4L17 12L24 4L31 12L38 4"/><path class="thread" d="M3 12L10 4L17 12L24 4L31 12L38 4"/></svg>맹약</span><span class="key"><svg viewBox="0 0 44 16" aria-hidden="true"><path class="shred" d="M6 13q4 0 5-9M18 4q4 0 5 9M30 13q4 0 5-9"/></svg>배신으로 터진 실</span></p>
   </div>
   <section id="labStage" hidden></section>
@@ -47,17 +48,18 @@
   <footer><a href="https://github.com/MoriochoRadio/ai-betrayal-kingdom">만든 방법과 잰 숫자</a></footer>
 </aside>
 <noscript>이 게임은 자바스크립트가 있어야 움직여요.</noscript>
-<script src="src/realm.wasm.js?v=1"></script>
-<script src="src/part.js?v=1"></script>
-<script src="src/realm.js?v=1"></script>
-<script src="src/worker.js?v=1"></script>
-<script src="src/look.js?v=1"></script>
-<script src="src/quilt.js?v=1"></script>
-<script src="src/tale.js?v=1"></script>
-<script src="data/worlds.js?v=1"></script>
-<script src="data/sweeps.js?v=1"></script>
-<script src="data/hall.js?v=1"></script>
-<script src="src/lab.js?v=1"></script>
-<script src="src/app.js?v=1"></script>
+<script src="src/realm.wasm.js?v=2"></script>
+<script src="src/part.js?v=2"></script>
+<script src="src/realm.js?v=2"></script>
+<script src="src/worker.js?v=2"></script>
+<script src="src/look.js?v=2"></script>
+<script src="src/quilt.js?v=2"></script>
+<script src="src/tale.js?v=2"></script>
+<script src="data/worlds.js?v=2"></script>
+<script src="data/sweeps.js?v=2"></script>
+<script src="data/hall.js?v=2"></script>
+<script src="src/sound.js?v=2"></script>
+<script src="src/lab.js?v=2"></script>
+<script src="src/app.js?v=2"></script>
 </body>
 </html>

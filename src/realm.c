@@ -180,7 +180,7 @@ API void gather(void) { // 한 세대: 여섯씩 앉혀 여러 판을 두고 평
     for (int d = 0; d < pop; d += deme) for (int i = deme - 1; i > 0; i--) { int j = rnd(&er) % (i + 1), t = idx[d + i]; idx[d + i] = idx[d + j]; idx[d + j] = t; }
     for (int q = 0; q + K <= pop; q += K) {
       newGame(rnd(&er), 0); for (int i = 0; i < K; i++) g.who[i] = idx[q + i];
-      // 낯선 왕: 가끔 한 자리를 다른 고을의 왕이나 갓 태어난 두뇌가 차지함. 이게 없으면 평화가 길어질 때 경계심이 사라져 무너짐
+      // 낯선 왕: 가끔 한 자리를 다른 고을의 왕이나 갓 태어난 두뇌가 차지함. 평화가 길어도 경계심을 잃지 않게 하려고 넣음
       int odd = -1; float u = uni(&er); if (u < wild + roam) { odd = rnd(&er) % K; if (u < wild) { g.who[odd] = MAXPOP; for (int k = 0; k < GENES; k++) brains[MAXPOP][k] = gauss(&er); } else { int m; do m = rnd(&er) % pop; while (m / deme == idx[q] / deme); g.who[odd] = m; } }
       playOut();
       sum.hot += g.hot; sum.nhot += g.nHot; sum.cold += g.cold; sum.ncold += g.nCold;
@@ -220,13 +220,13 @@ API void keep(int k) { save[k] = g; }
 API void back(int k) { g = save[k]; }
 // 갈림길: 저장해 둔 순간(save[0], 명령 직전)부터 나머지를 n번 다시 살아 봄. v를 치는 세상과 지키는 세상의 a 살림 차이
 float forkOut[4];
-API float *fork2(int a, int v, int n, u32 seed) {
+API float *fork2(int a, int v, int n, u32 seed, int ahead) {
   Game was = g; save[1] = save[0]; int hu = human; human = -1; double s1 = 0, s0 = 0, d2 = 0; int d1 = 0;
   for (int k = 0; k < n; k++) { float w[2]; for (int b = 0; b < 2; b++) {
       g = save[1]; g.rng = (seed + k) * 2654435761u | 1; for (int q = 0; q < 6; q++) rnd(&g.rng);
       if (rules.known < 0.5f) { g.end = g.year + 1; while (g.end < 400 && uni(&g.rng) > 1 / rules.len) g.end++; }
       orders(); g.order[a] = b ? v : -1; g.rng = (seed + k) * 747796405u | 1; for (int q = 0; q < 6; q++) rnd(&g.rng);
-      accidents(); calls(); settle(); playOut(); w[b] = wealth(a); }
+      accidents(); calls(); settle(); int till = save[1].year + ahead; while (!g.over && g.year < till) { envoys(); sign(); orders(); accidents(); calls(); settle(); } w[b] = wealth(a); }
     s1 += w[1]; s0 += w[0]; d1 += w[1] > w[0]; d2 += (double)(w[1] - w[0]) * (w[1] - w[0]); }
   g = was; save[0] = save[1]; human = hu; forkOut[0] = s1 / n; forkOut[1] = s0 / n; forkOut[2] = (float)d1 / n; forkOut[3] = d2 / n; return forkOut; }
 // 까닭: 입력 묶음(mask)을 가렸을 때 i가 j를 치고 싶은 확률

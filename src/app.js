@@ -3,7 +3,7 @@
   'use strict';
   const BK = globalThis.BK, $ = id => document.getElementById(id), L = BK.LANDS, J = BK.josa, pct = BK.pct;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('bk.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('bk.' + k, JSON.stringify(v)); } catch (e) { /* 저장이 막혀도 게임은 됨 */ } } };
-  const app = BK.app = { tab: 'watch', speed: 1, paused: false, world: { name: '기본 규칙, 세상 9', id: 8, rules: Object.assign({}, BK.RULES), pop: null } };
+  const app = BK.app = { tab: 'watch', speed: 1, paused: false, world: { name: '기본 규칙에서 자란 열두 세상', any: true, rules: Object.assign({}, BK.RULES), pop: null } };
   let R = null, S = null, runId = 0;
   const face = (k, mood) => `<svg viewBox="-34 -46 68 82" aria-hidden="true">${BK.button(k, mood || '', 30)}</svg>`;
   const swatch = c => `<i class="swatch" style="background:${c}"></i>`;
@@ -14,14 +14,20 @@
   const wait = ms => new Promise(f => { if (app.instant) return f(); let left = ms / app.speed, last = Date.now(); const id = setInterval(() => { const n = Date.now(); if (!app.paused && !document.hidden) left -= n - last; last = n; if (left <= 0) done(); }, 40), done = () => { clearInterval(id); if (wake === done) wake = null; f(); }; wake = done; });
 
   // 이야기 하나 -------------------------------------------------------------
+  const pops = []; // 세상마다 왕 240명
   const newCast = (seed, me) => {
-    const r = BK.rng(seed), w = app.world; R.rules(w.rules); R.x.seedPop(seed & 65535 | 1); R.setPop(w.pop || (w.pop = BK.unpack(BK.WORLDS[w.id]))); R.x.setPop(240, 40, 12); R.x.gather(); R.x.setPop(240, 14, 12);
-    const idx = []; while (idx.length < 6) { const i = Math.floor(r() * 240); if (!idx.includes(i)) idx.push(i); }
+    const r = BK.rng(seed), w = app.world; R.rules(w.rules); R.x.seedPop(seed & 65535 | 1); // 어느 세상의 왕들인지. 구경은 맹약이 살아 있는 세상 가운데서, 왕 되기는 싸움이 잦은 곳까지 섞음
+    const from = me >= 0 ? [2, 5, 6, 7, 8, 9, 11] : [6, 7, 8, 8, 9], home = w.any ? from[Math.floor(r() * from.length)] : w.id;
+    R.setPop(w.pop || (pops[home] = pops[home] || BK.unpack(BK.WORLDS[home]))); R.x.setPop(240, 40, 12); R.x.gather(); R.x.setPop(240, 14, 12);
+    const kinds = [0, 0, 0, 0, 0]; for (let i = 0; i < 240; i++) kinds[R.x.kindOf(i)]++; const most = kinds.indexOf(Math.max(...kinds));
+    // 구경할 때는 이야기가 생기게, 먼저 치는 왕(뒤통수파나 약탈파)이 그 세상에 있으면 적어도 한 명은 앉힘
+    const idx = [], wild = i => [2, 3].includes(R.x.kindOf(i)); if (me < 0 && kinds[2] + kinds[3] > 3) { let i; do i = Math.floor(r() * 240); while (!wild(i)); idx.push(i); }
+    while (idx.length < 6) { const i = Math.floor(r() * 240); if (!idx.includes(i)) idx.splice(Math.floor(r() * (idx.length + 1)), 0, i); }
     const rec = idx.map(i => R.record(i)); idx.forEach((i, k) => R.setBrain(240 + k, R.getBrain(i)));
     // 이야기가 너무 짧지 않게, 여덟 해를 못 채울 판은 다시 뽑음. 왕들은 언제 끝나는지 모름
     const u = w.rules; let end = u.known ? Math.round(u.len) : 0; if (!end) do { end = 1; while (end < 60 && r() > 1 / u.len) end++; } while (end < Math.min(8, u.len));
     R.x.setHuman(me); R.x.newGame(seed & 0x7fffffff, end);
-    return { seed, me, rec, names: BK.names(r), log: [], streak: new Array(36).fill(0), met: new Array(36).fill(0), mood: ['', '', '', '', '', ''], pick: me >= 0 ? -1 : -1, wants: [], deeds: [0, 1, 2, 3, 4, 5].map(() => ({ stab: 0, raid: 0, aid: 0, no: 0 })), stage: '왕들이 자리에 앉았어요', run: ++runId, hit: null, torn: null, fell: null };
+    return { seed, me, rec, home: home + 1, most, share: kinds[most] / 240, names: BK.names(r), log: [], streak: new Array(36).fill(0), met: new Array(36).fill(0), mood: ['', '', '', '', '', ''], pick: me >= 0 ? -1 : -1, wants: [], deeds: [0, 1, 2, 3, 4, 5].map(() => ({ stab: 0, raid: 0, aid: 0, no: 0 })), stage: '왕들이 자리에 앉았어요', run: ++runId, hit: null, torn: null, fell: null };
   };
   const alive = s => S === s && s.run === runId;
   const paint = (extra) => { Object.assign(S, { fresh: null, hit: null, torn: null, fell: null, seal: null }, extra); const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.king : null;
@@ -37,7 +43,7 @@
     if (me >= 0 && R.alive[me]) { s.showPact = Array.from(R.last); paint(); s.showPact = null; const pick = await askOffers(s, yr); if (!alive(s)) return; for (let j = 0; j < 6; j++) R.offer[me * 6 + j] = pick.has(j) && R.adj[me * 6 + j] && R.alive[j] ? 1 : 0; }
     R.x.sign(); ev.push(...BK.signTale(R, s.streak, yr, s.met));
     const fresh = Array.from(R.pact).map((p, i) => p && !s.streak[i] ? 1 : 0); for (let i = 0; i < 36; i++) { s.streak[i] = R.pact[i] ? s.streak[i] + 1 : 0; if (R.pact[i]) s.met[i] = 1; }
-    log(yr, ev); s.stage = '붉은 실을 꿰매요'; paint({ fresh }); await wait(ev.length ? 1000 : 500); if (!alive(s)) return;
+    BK.sound(fresh.some(v => v) ? 'sew' : ''); log(yr, ev); s.stage = '붉은 실을 꿰매요'; paint({ fresh }); await wait(ev.length ? 1000 : 500); if (!alive(s)) return;
     // 2. 봉인된 명령. AI가 먼저 정하고 봉한 뒤에야 사람이 고름
     R.x.orders(); s.wants.push({ y: yr, want: Array.from(R.want), order: Array.from(R.order), pact: Array.from(R.pact), adj: s.adj });
     s.stage = '봉인된 명령이 떠났어요'; paint({ seal: Array.from(R.alive) });
@@ -46,10 +52,11 @@
     R.x.accidents(); R.x.calls();
     if (me >= 0) for (let a = 0; a < 6; a++) if (R.prHelp[me * 6 + a] === 1 && R.order[a] >= 0) { const v = R.order[a]; s.mood[v] = 'hurt'; s.mood[a] = 'sly'; paint({ hit: [{ a, v, stab: R.pact[a * 6 + v], help: [] }] }); const go = await askHelp(s, a, v); if (!alive(s)) return; R.help[me * 6 + a] = go ? 1 : 0; }
     const war = []; for (let a = 0; a < 6; a++) { const v = R.order[a]; if (v < 0) continue; const stab = !!R.pact[a * 6 + v], stray = !!R.stray[a], help = [], none = []; for (let h = 0; h < 6; h++) if (R.prHelp[h * 6 + a] >= 0) (R.help[h * 6 + a] ? help : none).push(h);
-      war.push({ a, v, stab, stray, help, none, years: s.streak[a * 6 + v], back: R.grudge[a * 6 + v] + R.raid[a * 6 + v] > 0.3, q: stab && !stray && a !== me ? BK.inquest(R, a, v) : null }); }
+      war.push({ a, v, stab, stray, help, none, years: s.streak[a * 6 + v], again: s.lastHit && s.lastHit[a] === v, back: R.grudge[a * 6 + v] + R.raid[a * 6 + v] > 0.3, q: stab && !stray && a !== me ? BK.inquest(R, a, v) : null }); }
+    s.lastHit = Array.from(R.order);
     // 3. 드러남
     const dig = (async () => { const q = war.filter(h => h.q), n = Math.max(1, Math.floor(6 / (q.length || 1))); for (const h of q) h.q.fork = await R.forks(h.a, h.v, n, s.seed % 1e6 + yr * 31 + h.a); })();
-    if (war.length) { s.stage = '명령이 드러났어요'; for (const h of war) { s.mood[h.a] = h.stray ? 'hurt' : 'sly'; s.mood[h.v] = 'hurt'; } const stabs = war.filter(h => h.stab);
+    if (war.length) { s.stage = '명령이 드러났어요'; for (const h of war) { s.mood[h.a] = h.stray ? 'hurt' : 'sly'; s.mood[h.v] = 'hurt'; } const stabs = war.filter(h => h.stab); BK.sound(stabs.length ? 'rip' : 'march');
       paint({ hit: war, torn: stabs.map(h => [h.a, h.v]) });
       if (stabs.length) { const h = stabs.find(q => q.v === me) || stabs.sort((p, q) => q.years - p.years)[0], more = stabs.length > 1 ? ` 같은 해 배신이 ${stabs.length}건이에요.` : ''; await cut(h.stray ? '오해!' : h.back ? '앙갚음!' : '뒤통수!', (h.stray ? `${L[h.a].name} 군대가 명령도 없이 ${L[h.v].name}의 실을 끊었어요.` : `${J(s.names[h.a], '이')} ${h.years > 1 ? h.years + '년 이어 온' : '갓 꿰맨'} ${L[h.v].name}의 실을 잘랐어요.`) + more, 2300); }
       else await wait(1300); await dig; if (!alive(s)) return; }
@@ -62,7 +69,7 @@
   async function story(me, seed) {
     seed = seed || (Date.now() ^ Math.random() * 1e9) >>> 0; S = newCast(seed, me); const s = S; s.between = true; app.paused = false; buttons(); tale(); $('end').hidden = true; care(); paint(); await wait(700);
     while (alive(s) && !R.over[0] && !(me >= 0 && !R.alive[me])) await year(s);
-    if (!alive(s)) return; s.ended = true; s.mood = s.mood.map((m, i) => R.alive[i] ? '' : m); paint(); finish(s);
+    if (!alive(s)) return; s.ended = true; BK.sound('end'); s.mood = s.mood.map((m, i) => R.alive[i] ? '' : m); paint(); finish(s);
   }
   app.story = story;
 
@@ -71,15 +78,17 @@
   const evHtml = e => `<div class="ev ${e.kind}">${e.html}${e.q ? BK.inquestHtml(e.q) : ''}</div>`;
   const tale = () => { const el = S.me >= 0 ? $('tale2') : $('tale'); el.innerHTML = S.log.map(g => `<li><div class="yr">${g.y}년째${g.dry ? '<span>가뭄</span>' : ''}</div>${g.ev.map(evHtml).join('')}</li>`).join(''); };
 
+  const WORLD_SAY = ['의리파가 많은 세상이에요', '당하면 꼭 갚는 세상이에요', '뒤통수파가 많은 세상이에요', '약탈파가 많은 세상이에요', '은둔파가 많은 세상이에요'];
+  const homeSay = () => `${app.world.any ? '' : app.world.name.replace(/, 세상 \d+$/, '') + ', '}<b>세상 ${S.home}</b>의 왕들이에요. ${WORLD_SAY[S.most]}(${pct(S.share)}).`;
   // 왕 목록과 세탁 라벨 ------------------------------------------------------
-  const people = () => { if (S.me >= 0) { care(); return; } $('cast').innerHTML = L.map((l, k) => { const d = !R.alive[k], q = S.rec[k]; return `<button type="button" class="who${d ? ' dead' : ''}" data-who="${k}" aria-pressed="${S.pick === k}">${face(k, d ? 'hurt' : S.mood[k])}<span><b>${l.name} ${S.names[k]}</b><small>${swatch(BK.KIND_COLOR[q.kind])}${BK.KINDS[q.kind]}${d ? ', 멸망' : ''}</small></span><span class="val">${d ? '0' : R.wealth(k).toFixed(0)}<small>살림</small></span></button>`; }).join(''); care(); };
+  const people = () => { if (S.me >= 0) { care(); return; } $('cast').innerHTML = `<p class="from">${homeSay()}</p>` + L.map((l, k) => { const d = !R.alive[k], q = S.rec[k]; return `<button type="button" class="who${d ? ' dead' : ''}" data-who="${k}" aria-pressed="${S.pick === k}">${face(k, d ? 'hurt' : S.mood[k])}<span><b>${l.name} ${S.names[k]}</b><small>${swatch(BK.KIND_COLOR[q.kind])}${BK.KINDS[q.kind]}${d ? ', 멸망' : ''}</small></span><span class="val">${d ? '0' : R.wealth(k).toFixed(0)}<small>살림</small></span></button>`; }).join(''); care(); };
   const care = () => { const me = S.me >= 0, box = $(me ? 'care2' : 'care'), k = S.pick; if (k < 0) { box.innerHTML = me ? '' : '<p><small>왕을 누르면 속마음이 적힌 라벨이 나와요.</small></p>'; return; }
     const q = S.rec[k], hide = me && !S.ended, near = L.map((_, j) => j).filter(j => j !== k && R.alive[j] && (S.adj || R.adj)[k * 6 + j]);
     let h = `<div class="care"><button type="button" class="x" data-shut="1" aria-label="라벨 닫기">✕</button><h2>${S.names[k]}</h2><p><small>${L[k].name}${k === S.me ? ', 나' : ''}</small></p>`;
     if (k === S.me) { box.innerHTML = h + '<p>당신이 다스리는 나라예요.</p></div>'; return; }
     if (hide) { const m = S.me, g = R.grudge[m * 6 + k], d = S.deeds[k]; h += `<dl><dt>이번 판 배신</dt><dd>${d.stab}번</dd><dt>맹약 없이 침략</dt><dd>${d.raid}번</dd><dt>원군</dt><dd>${d.aid}번 가고 ${d.no}번 안 감</dd><dt>나와의 맹약</dt><dd>${S.streak[m * 6 + k] ? S.streak[m * 6 + k] + '년째' : '없음'}</dd></dl><p>${g > 0.3 ? '나를 배신한 적이 있어요. ' : ''}속마음은 막이 내리면 알 수 있어요.</p>`; }
-    else { h += `<p>${swatch(BK.KIND_COLOR[q.kind])}<b>${BK.KINDS[q.kind]}</b>. ${BK.KIND_SAY[q.kind]}</p><dl><dt>맹약한 해 가운데 배신</dt><dd>${q.pacts ? (q.broke * 100).toFixed(q.broke < 0.1 ? 1 : 0) + '%' : '맹약한 적 없음'}</dd><dt>먼저 찌른 횟수</dt><dd>10년에 ${(q.first * 10).toFixed(1)}번</dd><dt>먼저 쳐들어간 횟수</dt><dd>10년에 ${(q.raid1 * 10).toFixed(1)}번</dd><dt>당한 뒤 갚은 횟수</dt><dd>10년에 ${(q.even * 10).toFixed(1)}번</dd><dt>부르면 달려감</dt><dd>${q.asked ? pct(q.aid) : '부름받은 적 없음'}</dd></dl>`;
-      if (R.alive[k] && near.length && S.wants.length) h += `<table class="eyes"><thead><tr><th>올해 이웃을 보는 마음</th><th>손 내밀기</th><th>치기</th></tr></thead><tbody>${near.map(j => { const a = R.prOffer[k * 6 + j], b = R.want[k * 6 + j]; return `<tr><td>${L[j].name}</td><td><span class="meter red"><i style="width:${pct(a)}"></i></span>${pct(a)}</td><td><span class="meter"><i style="width:${pct(b)}"></i></span>${pct(b)}</td></tr>`; }).join('')}</tbody></table>`;
+    else { h += `<p>${swatch(BK.KIND_COLOR[q.kind])}<b>${BK.KINDS[q.kind]}</b>. ${BK.KIND_SAY[q.kind]}</p><dl><dt>맹약한 해 가운데 배신</dt><dd>${q.pacts ? (q.broke * 100).toFixed(q.broke < 0.1 ? 1 : 0) + '%' : '맹약한 적 없음'}</dd><dt>먼저 찌른 일</dt><dd>10년에 ${(q.first * 10).toFixed(1)}번</dd><dt>먼저 쳐들어간 일</dt><dd>10년에 ${(q.raid1 * 10).toFixed(1)}번</dd><dt>당한 뒤 갚은 일</dt><dd>10년에 ${(q.even * 10).toFixed(1)}번</dd><dt>부르면 달려감</dt><dd>${q.asked ? pct(q.aid) : '부름받은 적 없음'}</dd></dl>`;
+      if (R.alive[k] && near.length && S.wants.length) h += `<table class="eyes"><thead><tr><th>올해 마음</th><th>손 내밀기</th><th>치기</th></tr></thead><tbody>${near.map(j => { const a = R.prOffer[k * 6 + j], b = R.want[k * 6 + j]; return `<tr><td>${L[j].name}</td><td><span class="meter red"><i style="width:${pct(a)}"></i></span>${pct(a)}</td><td><span class="meter"><i style="width:${pct(b)}"></i></span>${pct(b)}</td></tr>`; }).join('')}</tbody></table>`;
       h += `<p class="warn" style="margin-top:12px">${BK.CARE[q.kind]}</p>`; }
     box.innerHTML = h + '</div>'; };
 
@@ -93,7 +102,7 @@
     const best = store.get('best') || 0, mine = dead ? 0 : R.wealth(me); if (mine > best) store.set('best', mine);
     const plot = foes.map(k => ({ k, hit: s.wants.filter(w => w.order[k] === me).length, sum: s.wants.reduce((a, w) => a + w.want[k * 6 + me], 0) })).sort((a, b) => b.sum - a.sum), show = s.wants.slice(-24);
     const tone = p => p < 0.03 ? '#dfe8e3' : `rgba(74,58,167,${(0.18 + 0.82 * p).toFixed(2)})`;
-    $('throne').innerHTML = `<div class="ask"><h2>${dead ? '나라를 잃었어요' : rk === 1 ? '가장 잘사는 나라가 됐어요' : `여섯 나라 중 ${rk}등이에요`}</h2><p>${R.year[0]}년 동안 다스렸고 살림은 ${mine.toFixed(1)}이에요.${mine > best && best ? ' 내 최고 기록이에요!' : best ? ` 내 최고 기록은 ${Math.max(best, mine).toFixed(1)}이에요.` : ''}</p>${rankHtml()}
+    $('throne').innerHTML = `<div class="ask"><h2>${dead ? '나라를 잃었어요' : rk === 1 ? '가장 잘사는 나라가 됐어요' : `여섯 나라 중 ${rk}등이에요`}</h2><p>${homeSay()} ${R.year[0]}년 동안 다스렸고 살림은 ${mine.toFixed(1)}이에요.${mine > best && best ? ' 내 최고 기록이에요!' : best ? ` 내 최고 기록은 ${Math.max(best, mine).toFixed(1)}이에요.` : ''}</p>${rankHtml()}
       <h3>누가 내 등을 노렸나</h3><p><small>왕마다 해마다 나를 칠 마음이에요. 짙을수록 컸고, 붉은 밑줄은 나와 맹약한 해, ✂는 정말 친 해예요.</small></p>
       <table class="grid" aria-label="해마다 나를 칠 마음"><tbody>${plot.map(q => `<tr><th scope="row">${L[q.k].name}</th>${show.map(w => { const p = w.want[q.k * 6 + me], on = w.adj[q.k * 6 + me]; return `<td class="${on ? '' : 'gone'}${w.pact[q.k * 6 + me] ? ' bond' : ''}" title="${w.y}년째 ${pct(p)}" style="${on ? 'background-color:' + tone(p) : ''}">${w.order[q.k] === me ? '✂' : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
       <p>${near && near.p >= 0.1 ? `${near.y}년째, ${L[near.k].name} ${J(s.names[near.k], '은')} 맹약을 맺고도 당신을 칠 마음이 ${pct(near.p)}였어요. 그해는 참았어요.` : plot[0].hit ? `${L[plot[0].k].name} ${J(s.names[plot[0].k], '이')} 당신을 가장 많이 노렸어요.` : '맹약한 왕 가운데 당신을 크게 노린 왕은 없었어요.'}</p>
@@ -101,7 +110,7 @@
       <div class="row"><button type="button" class="btn" data-do="reign">다시 왕 되기</button></div></div>`; }
 
   // 왕 되기 ----------------------------------------------------------------
-  const throne = () => { const b = store.get('best'); $('throne').innerHTML = `<h2>어느 나라를 다스릴까요?</h2><p>이웃과 맹약하면 해마다 살림이 3씩 늘어요. 맹약한 이웃은 문을 열어 두니 찌르기도 쉬워요. 언제 막이 내릴지는 아무도 몰라요.${b ? ` 내 최고 기록은 살림 ${b.toFixed(1)}이에요.` : ''}</p><div class="pick6">${L.map((l, k) => `<button type="button" data-reign="${k}">${face(k)}${l.name}</button>`).join('')}</div><p><small>지금 상대: ${app.world.name}</small></p>`; $('tale2').innerHTML = ''; $('care2').innerHTML = ''; };
+  const throne = () => { const b = store.get('best'); $('throne').innerHTML = `<h2>어느 나라를 다스릴까요?</h2><p>이웃과 맹약하면 해마다 살림이 3씩 늘어요. 맹약한 이웃은 문을 열어 두니 찌르기도 쉬워요. 언제 막이 내릴지는 아무도 몰라요.${b ? ` 내 최고 기록은 살림 ${b.toFixed(1)}이에요.` : ''}</p><div class="pick6">${L.map((l, k) => `<button type="button" data-reign="${k}">${face(k)}${l.name}</button>`).join('')}</div><p><small>${app.world.any ? '어떤 왕들이 모인 세상에 떨어질지는 막이 내리면 알려 줘요.' : '지금 상대: ' + app.world.name}</small></p>`; $('tale2').innerHTML = ''; $('care2').innerHTML = ''; };
   let answer = null; const askIn = () => new Promise(f => { answer = f; });
   const nears = s => L.map((_, j) => j).filter(j => j !== s.me && R.alive[j] && R.adj[s.me * 6 + j]);
   const deed = (s, j) => { const m = s.me * 6 + j, d = s.deeds[j], a = []; if (s.streak[m]) a.push(`나와 맹약 ${s.streak[m]}년째`); a.push(d.stab ? `배신 ${d.stab}번` : '배신한 적 없음'); if (d.raid) a.push(`침략 ${d.raid}번`); a.push(`땅 ${R.land[j]}`); return a.join(', '); };
@@ -125,6 +134,7 @@
     $('tabs').addEventListener('keydown', e => { const o = ['watch', 'reign', 'lab'], i = o.indexOf(app.tab), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = o[(i + d + 3) % 3]; app.tabTo(n); $('tab-' + n).focus(); } });
     $('go').addEventListener('click', () => { if (S.ended) { const s = S.seed; stop(); story(-1, s); return; } app.paused = !app.paused; buttons(); });
     $('speed').addEventListener('click', () => { app.speed = app.speed === 1 ? 2 : app.speed === 2 ? 5 : 1; buttons(); });
+    $('sound').addEventListener('click', () => { const on = BK.sound.toggle(); $('sound').textContent = on ? '소리 끄기' : '소리 켜기'; $('sound').setAttribute('aria-pressed', on); if (on) BK.sound('sew'); });
     $('again').addEventListener('click', () => { stop(); story(-1); });
     const pick = k => { S.pick = S.pick === k ? -1 : k; paint({ torn: S.torn, hit: S.hit, seal: S.seal }); };
     $('quilt').addEventListener('click', e => { const g = e.target.closest('[data-king]'); if (g) pick(+g.dataset.king); });
