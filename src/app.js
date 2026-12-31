@@ -34,7 +34,7 @@
   const paint = (extra) => { Object.assign(S, { fresh: null, hit: null, torn: null, fell: null, seal: null }, extra); const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.king : null;
     $('quilt').innerHTML = BK.drawQuilt({ owner: Array.from(R.owner), pact: Array.from(S.showPact || R.pact), fresh: S.fresh, torn: S.torn, hits: S.hit, mood: S.mood, me: S.me, pick: S.pick, names: S.names, seal: S.seal, fell: S.fell });
     if (f != null) { const e = $('quilt').querySelector(`[data-king="${f}"]`); if (e) e.focus(); }
-    $('when').textContent = R.over[0] && S.ended ? `${R.year[0]}년 만에 막이 내렸어요` : `${R.year[0] + (S.between ? 0 : 1)}년째${R.dry[0] && S.dryShown ? ', 가뭄' : ''}. ${S.stage}`; people(); };
+    $('when').textContent = R.over[0] && S.ended ? `${R.year[0]}년 만에 막이 내렸어요` : !R.year[0] && S.between ? S.stage : `${R.year[0] + (S.between ? 0 : 1)}년째${R.dry[0] && S.dryShown ? ', 가뭄' : ''}. ${S.stage}`; people(); };
   const cut = async (title, say, ms) => { const c = $('cut'); c.hidden = false; c.firstElementChild.textContent = title; c.lastElementChild.textContent = say; $('quilt').classList.remove('shake'); void $('quilt').getBoundingClientRect(); $('quilt').classList.add('shake'); await wait(ms); c.hidden = true; $('quilt').classList.remove('shake'); };
 
   async function year(s) {
@@ -138,6 +138,7 @@
   const buttons = () => { $('go').textContent = S && S.ended ? '다시 보기' : app.paused ? '이어 보기' : '멈춤'; $('speed').textContent = app.speed + '배속'; $('again').hidden = app.tab === 'reign'; $('go').hidden = app.tab === 'reign'; };
   const stop = () => { runId++; if (wake) wake(); if (answer) { const f = answer; answer = null; f(null); } };
   app.tabTo = t => { if (t === app.tab && S) return; app.tab = t; for (const k of ['watch', 'reign', 'lab']) { const on = k === t; $('tab-' + k).setAttribute('aria-selected', on); $('tab-' + k).tabIndex = on ? 0 : -1; $('page-' + k).hidden = !on; } $('labStage').hidden = t !== 'lab'; $('mapBox').hidden = $('play').hidden = t === 'lab'; $('cut').hidden = true;
+    if ($('panel').getBoundingClientRect().top < 0) $('panel').scrollIntoView({ block: 'start' }); // 아래까지 내려 읽다가 탭을 바꾸면 위부터
     stop(); if (t === 'watch') story(-1); if (t === 'reign') { S = newCast(1, -1); S.pick = -1; S.stage = '나라를 고르세요'; S.between = true; paint(); throne(); $('when').textContent = '다스릴 나라를 고르세요'; } if (t === 'lab') { $('when').textContent = '규칙을 바꾸면 누가 살아남을까요?'; BK.lab.open(); } buttons(); };
   app.useWorld = (w, tab) => { app.world = w; app.tab = ''; app.tabTo(tab); };
   const say = v => { if (answer) { const f = answer; answer = null; f(v); } };
@@ -149,8 +150,9 @@
     $('sound').addEventListener('click', () => { const on = BK.sound.toggle(); $('sound').textContent = on ? '소리 끄기' : '소리 켜기'; $('sound').setAttribute('aria-pressed', on); if (on) BK.sound('sew'); });
     $('again').addEventListener('click', () => { stop(); story(-1); });
     const pick = k => { S.pick = S.pick === k ? -1 : k; paint({ torn: S.torn, hit: S.hit, seal: S.seal }); };
-    $('quilt').addEventListener('click', e => { const g = e.target.closest('[data-king]'); if (g) pick(+g.dataset.king); });
-    $('quilt').addEventListener('keydown', e => { const g = e.target.closest('[data-king]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+g.dataset.king); } });
+    const show = () => { const c = $(S.me >= 0 ? 'care2' : 'care'); if (S.pick >= 0 && c.firstElementChild) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; // 지도에서 고르면 라벨이 보이는 데까지
+    $('quilt').addEventListener('click', e => { const g = e.target.closest('[data-king]'); if (g) { pick(+g.dataset.king); show(); } });
+    $('quilt').addEventListener('keydown', e => { const g = e.target.closest('[data-king]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+g.dataset.king); show(); } });
     $('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.who) { pick(+d.who); const f = $('cast').querySelector(`[data-who="${d.who}"]`); if (f) f.focus(); } else if (d.shut) pick(S.pick); else if (d.offer) { say(+d.offer); refocus(`[data-offer="${d.offer}"]`); } else if (d.order) { say(+d.order); refocus(`[data-order="${d.order}"]`); } else if (d.reign) { stop(); story(+d.reign); } else if (d.do === 'anyworld') { app.world = ANY; const t = app.tab; app.tab = ''; app.tabTo(t); } else if (d.do === 'again') { stop(); story(-1); } else if (d.do === 'reign') { if (app.tab === 'reign') { stop(); throne(); S.ended = true; $('when').textContent = '다스릴 나라를 고르세요'; } else app.tabTo('reign'); } else if (d.do) { keys = e.detail === 0; say(d.do); } });
     const refocus = q => setTimeout(() => { const f = $('throne').querySelector(q); if (f) f.focus(); }, 0); };
   app.state = () => ({ R, S });

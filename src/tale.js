@@ -25,7 +25,7 @@
   BK.inquest = (R, a, vv) => BK.motives(R, a, vv);
   BK.verdict = f => { const d = f.hit - f.keep; return Math.abs(d) < 2 * f.err ? 0 : d > 0 ? 1 : -1; };
   BK.inquestHtml = q => { const f = q.fork, v = f ? BK.verdict(f) : 0, n = v > 0 ? '셈으로는 남는 배신이었다' : v < 0 ? '셈으로는 손해 보는 배신이었다' : '득도 실도 뚜렷하지 않다';
-    return `<p>${q.top.length ? '왜? ' + q.top[0].say + '.' : '뚜렷한 까닭이 없다. 원래 잘 찌르는 왕이다.'}${v ? ' ' + n + '.' : ''}</p><details><summary>속마음과 갈림길 보기</summary><p>이해 찌를 마음은 ${BK.pct(q.p)}였어요.</p>${q.top.length ? '<ul>' + q.top.map(x => `<li>${x.say}. 이게 없었다면 ${BK.pct(x.without)}</li>`).join('') + '</ul>' : ''}${f ? `<p>이 순간부터 ${f.n}번씩 다시 살아 보니, 여섯 해 뒤 살림은 찌른 세상이 평균 <b>${f.hit.toFixed(1)}</b>, 참은 세상이 <b>${f.keep.toFixed(1)}</b>이에요. ${v > 0 ? '찌르는 쪽이 남아요.' : v < 0 ? '참는 쪽이 남아요.' : '차이가 오차 안이에요.'}</p>` : ''}</details>`; };
+    return `<p>${q.top.length ? '왜? ' + q.top[0].say + '.' : q.p < 0.2 ? '뚜렷한 까닭이 없다. 좀처럼 없던 변덕이다.' : '뚜렷한 까닭이 없다. 원래 잘 찌르는 왕이다.'}${v ? ' ' + n + '.' : ''}</p><details><summary>속마음과 갈림길 보기</summary><p>이해 찌를 마음은 ${BK.pct(q.p)}였어요.</p>${q.top.length ? '<ul>' + q.top.map(x => `<li>${x.say}. 이게 없었다면 ${BK.pct(x.without)}</li>`).join('') + '</ul>' : ''}${f ? `<p>이 순간부터 ${f.n}번씩 다시 살아 보니, 여섯 해 뒤 살림은 찌른 세상이 평균 <b>${f.hit.toFixed(1)}</b>, 참은 세상이 <b>${f.keep.toFixed(1)}</b>이에요. ${v > 0 ? '찌르는 쪽이 남아요.' : v < 0 ? '참는 쪽이 남아요.' : '차이가 오차 안이에요.'}</p>` : ''}</details>`; };
   // 서명 뒤: 새 맹약과 끊긴 맹약
   const bondHtml = (l, how) => `${l.length > 1 ? J(l.map(([i, j]) => n(i) + '–' + n(j)).join(', '), '이') : J(n(l[0][0]), '과') + ' ' + J(n(l[0][1]), '이')} ${how}맹약을 맺었다.`;
   // 맺자마자 그해에 찌른 사이는 배신 줄이 이미 말해 주므로 맹약 줄에서 뺌
