@@ -102,7 +102,7 @@
   // 끝 --------------------------------------------------------------------
   const ranks = () => L.map((l, k) => ({ k, w: R.wealth(k) })).sort((a, b) => b.w - a.w);
   const rankHtml = () => `<ol class="rank">${ranks().map((q, i) => `<li class="${q.k === S.me ? 'me' : ''}"><span>${R.alive[q.k] ? i + 1 : '–'}</span><span>${L[q.k].name} ${q.k === S.me ? '나' : S.names[q.k]} <small>${q.k === S.me ? '' : swatch(BK.KIND_COLOR[S.rec[q.k].kind]) + BK.KINDS[S.rec[q.k].kind] + ', '}배신 ${S.deeds[q.k].stab}번</small></span><b>${R.alive[q.k] ? q.w.toFixed(1) : '멸망'}</b></li>`).join('')}</ol>`;
-  const finish = s => { buttons(); if (s.me >= 0) { tale(); reveal(s); look(0); return; } const w = ranks()[0], e = $('end'), t = s.deeds.reduce((a, d) => a + d.stab, 0); e.hidden = false; e.innerHTML = `<div class="ask"><h2>${J(s.names[w.k], '이')} 가장 잘살아요</h2><p>${BK.KINDS[s.rec[w.k].kind]}예요. ${R.year[0]}년 동안 배신이 ${t}번 있었어요.</p>${rankHtml()}<div class="row"><button type="button" class="btn" data-do="again">새 이야기</button><button type="button" class="btn soft" data-do="reign">내가 왕 되기</button></div></div>`; };
+  const finish = s => { buttons(); if (s.me >= 0) { tale(); reveal(s); look(0); return; } const w = ranks()[0], e = $('end'), t = s.deeds.reduce((a, d) => a + d.stab, 0); e.hidden = false; e.innerHTML = `<div class="ask"><h2>${J(s.names[w.k], '이')} 가장 잘살아요</h2><p>${BK.KINDS[s.rec[w.k].kind]}예요. ${R.year[0]}년 동안 배신이 ${t ? t + '번 있었어요' : '한 번도 없었어요'}.</p>${rankHtml()}<div class="row"><button type="button" class="btn" data-do="again">새 이야기</button><button type="button" class="btn soft" data-do="reign">내가 왕 되기</button></div></div>`; };
   function reveal(s) {
     const me = s.me, dead = !R.alive[me], rk = ranks().findIndex(q => q.k === me) + 1, foes = L.map((_, k) => k).filter(k => k !== me);
     let near = null; for (const w of s.wants) for (const k of foes) { const p = w.want[k * 6 + me]; if (w.order[k] !== me && w.pact[k * 6 + me] && (!near || p > near.p)) near = { p, k, y: w.y }; }
@@ -143,7 +143,7 @@
   const stop = () => { runId++; if (wake) wake(); if (answer) { const f = answer; answer = null; f(null); } };
   app.tabTo = t => { if (t === app.tab && S) return; app.tab = t; for (const k of ['watch', 'reign', 'lab']) { const on = k === t; $('tab-' + k).setAttribute('aria-selected', on); $('tab-' + k).tabIndex = on ? 0 : -1; $('page-' + k).hidden = !on; } $('labStage').hidden = t !== 'lab'; $('mapBox').hidden = $('play').hidden = t === 'lab'; $('cut').hidden = true;
     document.body.classList.toggle('lab', t === 'lab');
-    if ($('panel').getBoundingClientRect().top < 0) $('panel').scrollIntoView({ block: 'start' }); // 아래까지 내려 읽다가 탭을 바꾸면 위부터
+    if (phone()) scrollTo(0, 0); else if ($('panel').getBoundingClientRect().top < 0) $('panel').scrollIntoView({ block: 'start' }); // 아래까지 내려 읽다가 탭을 바꾸면 위부터
     stop(); if (t === 'watch') story(-1); if (t === 'reign') { S = newCast(1, -1); S.pick = -1; S.stage = '나라를 고르세요'; S.between = true; paint(); throne(); $('when').textContent = '다스릴 나라를 고르세요'; } if (t === 'lab') { $('when').textContent = '규칙을 바꾸면 누가 살아남을까요?'; BK.lab.open(); } buttons(); };
   app.useWorld = (w, tab) => { app.world = w; app.tab = ''; app.tabTo(tab); };
   const say = v => { if (answer) { const f = answer; answer = null; f(v); } };
