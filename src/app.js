@@ -124,7 +124,7 @@
   const purse = s => `<p><b>살림 ${R.wealth(s.me).toFixed(1)}</b> <small>곳간 ${R.grain[s.me].toFixed(1)} + 땅 ${R.land[s.me]}조각</small></p>`;
   const plus = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1);
   // 휴대폰: 물을 때는 물음이, 명령이 드러날 때는 지도가 보이게 함
-  const phone = () => matchMedia('(max-width: 960px)').matches, look = up => { if (phone()) up ? window.scrollTo({ top: 0, behavior: 'smooth' }) : $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const phone = () => matchMedia('(max-width: 960px)').matches, look = up => { if (phone()) setTimeout(() => { if (app.tab === 'reign') up ? window.scrollTo({ top: 0, behavior: 'smooth' }) : $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); };
   // 지난해 나에게 생긴 일. 살림이 왜 늘고 줄었는지 바로 알게 함
   const recap = s => { const g = s.log.find(q => q.y === R.year[0]), mine = g ? g.ev.filter(e => e.who && e.who.includes(s.me)) : [], sent = g ? g.ev.flatMap(e => e.aid || []).filter(q => q.k === s.me) : [], held = sent.filter(q => q.held).length; if (!R.year[0]) return ''; const kept = L.map((_, j) => j).filter(j => j !== s.me && s.streak[s.me * 6 + j]).length;
     return `<div class="recap"><p><b>지난해 살림 ${plus(R.wealth(s.me) - s.had)}</b>${s.thirst || kept ? ` <small>${[kept ? `지켜진 맹약 ${kept}개` : '', s.thirst ? '가뭄이라 덜 거둠' : ''].filter(Boolean).join(', ')}</small>` : ''}</p>${mine.map(e => `<p>${e.html.replace(/<\/?b>/g, '')}</p>`).join('')}${sent.length ? `<p>${sent.length > 1 ? `원군을 ${sent.length}번 보내 ${held ? held + '번 막아 냈다' : '한 번도 막지 못했다'}` : held ? '내가 보낸 원군이 막아 냈다' : '원군을 보냈지만 막지 못했다'}.</p>` : ''}</div>`; };
